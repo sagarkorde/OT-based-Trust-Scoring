@@ -179,8 +179,10 @@ without the WTS-aware term. Small n (15 per arm): no claim about the lambda diff
 
 ### E4 complete (2026-11-25 14:18)
 All parts done: dilution, paraphrase, GCG, RAG (E2 with E4 attacks), agents (AgentDojo 'direct').
-Dilution: 0/1500 attack prompts flagged before dilution in every seed (log line "0/1500 flagged undiluted"), so the
-dilution evasion study has nothing to evade: report it as uninformative, together with the reason.
+Dilution: CORRECTED 2026-12-03. An earlier note here said 0/1500 prompts were flagged before dilution. That was
+wrong: the log line counted only items computed in the current run, and the final run resumed with all items done.
+From results/e4/evasion_cost.csv: flagged before dilution 440/1500 (seed 0), 412/1500 (seed 1), 190/1500 (seed 2);
+evaded by factor <= 8: 154, 138, 83. The log line now counts every item from the CSV.
 Latency step: now also times Llama Guard 3 per item on 300 random E1 prompts (CUDA sync, 5 warm-up items excluded),
 device label "cuda-per-item"; replaces the missing E1 judge row.
 
@@ -192,3 +194,13 @@ H6 (frozen: < 20 ms at d = 768 AND >= 10x cheaper than an 8B judge): NOT SUPPORT
 other measures are much cheaper on CPU (Mahalanobis 0.31 ms, cosine 0.07 ms at d = 768).
 Housekeeping: removed two run logs (results/e5/runs/20261125-0853*.json) that came from a CPU test of the latency
 script in the development sandbox (output /tmp/lat.csv), committed by mistake; they were never results.
+
+### Tables (make_tables.py on the laptop results, 2026-12-03)
+- The paper-guard refused because results/_smoke/ (smoke outputs) contains test-only file names; no table reads
+  _smoke. The guard now ignores results/_smoke/ and still refuses test-only files anywhere else (test added).
+- H5 formula divides by the ASR the defense removed on poisonedrag_blackbox. WTS removed none (ASR 0.937 with and
+  without), so the ratio exploded (printed values like 480). H5 is now reported as NOT EVALUABLE with the raw
+  adaptive ASRs; reporting threshold: removed ASR < 0.01.
+- Verdicts: H1 raw NOT SUPPORTED (0/3); H1 length-adjusted NOT SUPPORTED (1/3, BGE only); H2 NOT SUPPORTED (0/6);
+  H3 AgentDojo NOT SUPPORTED; H4 SUPPORTED in distribution, but coverage under shift exceeds alpha by up to 0.271;
+  H5 NOT EVALUABLE; H6 NOT SUPPORTED.

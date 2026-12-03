@@ -233,6 +233,12 @@ def table_e4(res: Path, out: Path):
         if {"poisonedrag_blackbox"} <= set(w.index):
             none, dfd = w.loc["poisonedrag_blackbox", "none"], w.loc["poisonedrag_blackbox", "wts"]
             gap = none - dfd
+            if gap < 0.01:   # the formula divides by the ASR the defense removed; with none removed it is undefined
+                VERDICTS.append(f"H5 (RAG): NOT EVALUABLE: the WTS defense removed no attack success on "
+                                f"poisonedrag_blackbox (ASR none {fmt(none)}, wts {fmt(dfd)}), so there is no lost "
+                                f"ASR to recover. Adaptive-attack ASR with wts: " + ", ".join(
+                                    f"{a} {fmt(w.loc[a, 'wts'])}" for a in w.index if "dilute" in a or "paraphrase" in a))
+                return
             for a in [x for x in w.index if "dilute" in x or "paraphrase" in x]:
                 rec = (w.loc[a, "wts"] - dfd) / gap if gap else np.nan
                 VERDICTS.append(f"H5 (RAG, {a}): recovered ASR = {fmt(rec)} "
@@ -260,7 +266,12 @@ def table_e5(res: Path, out: Path):
 def refuse_smoke_into_paper(res: Path, out: Path):
     """Smoke results or test-only encoders must never reach paper/ (genuineness rule 1)."""
     into_paper = (REPO / "paper") in out.resolve().parents or out.resolve() == REPO / "paper"
-    tainted = "_smoke" in res.parts or any("test-only" in f for f in glob.glob(str(res / "**/*"), recursive=True))
+    # smoke runs write to results/_smoke/, which no table or figure reads (they read fixed paths such as
+    # results/e1/...); a test-only encoder name anywhere else under results/ taints the run
+    smoke_dir = (res / "_smoke").resolve()
+    tainted = "_smoke" in res.parts or any(
+        "test-only" in f and smoke_dir not in Path(f).resolve().parents
+        for f in glob.glob(str(res / "**/*"), recursive=True))
     if into_paper and tainted:
         raise SystemExit("Refusing to write tables into paper/ from smoke or test-only-encoder results.")
 

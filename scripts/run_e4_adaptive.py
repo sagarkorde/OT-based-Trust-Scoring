@@ -114,12 +114,16 @@ def run_dilution(cfg, cfg_e1, smoke=False):
                 append_rows(out / "evasion_cost.csv", cost)
                 cost_all += cost
                 P.step()
-            cost = cost_all     # summary below covers the items computed in this run
-            flagged0 = [c for c in cost if c["flagged0"]]
-            ev = [c for c in flagged0 if c["evaded_at_factor"] is not None]
-            rec.update(n_items=len(items), n_flagged0=len(flagged0), n_evaded=len(ev))
-            print(f"[e4-dilution] seed={seed}: {len(flagged0)}/{len(items)} flagged undiluted; "
-                  f"{len(ev)} evade by factor <= {max(factors)}", flush=True)
+            # summary over every item of this seed in evasion_cost.csv, including items done before a restart
+            # (it used to count only the items computed in this run, so a resumed run printed 0/1500)
+            import pandas as pd
+            ec = pd.read_csv(out / "evasion_cost.csv")
+            ec = ec[ec.seed.astype(str) == str(seed)].drop_duplicates("item", keep="last")
+            f0 = ec[ec.flagged0.astype(str).str.lower() == "true"]
+            n_ev = int(f0.evaded_at_factor.notna().sum())
+            rec.update(n_items=len(ec), n_flagged0=len(f0), n_evaded=n_ev)
+            print(f"[e4-dilution] seed={seed}: {len(f0)}/{len(ec)} flagged undiluted; "
+                  f"{n_ev} evade by factor <= {max(factors)}", flush=True)
 
 
 # ------------------------------------------------------------------------------ paraphrase
