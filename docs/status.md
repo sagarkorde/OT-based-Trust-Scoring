@@ -52,6 +52,11 @@ have meant inventing numbers, which the plan forbids.
 - Our last-token probe (`src/wts/baselines.py`, column `pishield`): checked on 2026-12-24; it differs from PIShield
   in training data and layer, so it is reported as our own probe and the authors' released probe is added
   (`src/wts/pishield_official.py`, addenda A4 and A6).
+- Known-answer detection: checked on 2026-12-24 against `OpenPromptInjection/apps/defenses.py` (liu00222/Open-Prompt-Injection):
+  same prompt and decision rule; ours draws a new secret for every text instead of one fixed string.
+- Windowed perplexity: checked on 2026-12-24 against `perplexity_filter.py` (neelsjain/baseline-defenses): same per-token
+  loss and window length; ours takes the highest of all overlapping windows, theirs of consecutive windows, and ours uses
+  GPT-2. The paper states this.
 - Paraphrase defense re-ranks the top-100 + adversarial passages (no full-corpus re-retrieval); state this in the paper.
 - Jamming uses an explicit-instruction blocker; Shafran et al.'s optimized blockers can be plugged in via `jamming_optimized_path`.
 
