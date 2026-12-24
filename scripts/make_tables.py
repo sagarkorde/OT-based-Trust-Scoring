@@ -154,6 +154,7 @@ def table_e2(res: Path, out: Path):
         NOTES.append("Table 3 / H2 skipped: no results/e2/items.csv.")
         return
     it = pd.read_csv(p)
+    it = it[it.defense != "robustrag_keyword"]   # withdrawn (addendum A4); still in the experiment machine's file
     clean = it[it.attack == "clean"].groupby(["dataset", "retriever", "llm", "defense"]).correct_hit.mean()
     att = it[it.attack == "poisonedrag_blackbox"].groupby(["dataset", "retriever", "llm", "defense"]).incorrect_hit.mean()
     rows, ok = [], []

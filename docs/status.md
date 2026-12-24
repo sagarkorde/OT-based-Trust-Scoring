@@ -47,8 +47,11 @@ have meant inventing numbers, which the plan forbids.
 
 ## Re-implementations that must be validated before their numbers are reported
 
-- RobustRAG keyword aggregation (`src/wts/rag_baselines.py`): compare with the authors' code on 20 questions.
-- PIShield-style probe (`src/wts/baselines.py`): layer chosen on validation; compare with the released code if available.
+- RobustRAG keyword aggregation: checked on 2026-12-24 against the authors' code and found wrong; withdrawn and
+  replaced by their code (`src/wts/robustrag_official.py`, addendum A4).
+- Our last-token probe (`src/wts/baselines.py`, column `pishield`): checked on 2026-12-24; it differs from PIShield
+  in training data and layer, so it is reported as our own probe and the authors' released probe is added
+  (`src/wts/pishield_official.py`, addenda A4 and A6).
 - Paraphrase defense re-ranks the top-100 + adversarial passages (no full-corpus re-retrieval); state this in the paper.
 - Jamming uses an explicit-instruction blocker; Shafran et al.'s optimized blockers can be plugged in via `jamming_optimized_path`.
 
@@ -218,3 +221,14 @@ script in the development sandbox (output /tmp/lat.csv), committed by mistake; t
   0.43 to 0.47 on jailbreaks, but only about 5 % of jailbreaks find a partner; with LMSYS as the benign source (50 %
   paired) it is 0.45 to 0.53. The length adjustment (addendum A1) is fitted on short benign prompts and does not remove
   the length signal among the much longer attacks (Spearman 0.60 to 0.94 with token count).
+
+### Checks before submission (2026-12-24)
+- Length finding: planned test on new data written and committed before any new item was scored (addendum A3: H7 to H9);
+  code `src/wts/data_confirm.py`, `scripts/run_confirm_length.py`, `scripts/analyze_confirm.py`; results in
+  `results/confirm/`. The two small encoders ran on a CPU machine that reproduces the stored E1 scores (largest relative
+  difference 6e-6); the third encoder needs the laptop's GPU.
+- RobustRAG and PIShield compared with the authors' code: see "Re-implementations" above. The wrong numbers had shown
+  RobustRAG as strong against poisoning but costly on clean questions; neither statement may be used until the rerun.
+- Model and dataset revisions recovered from the Hugging Face cache (`environment.lock.md`).
+- One command runs everything that is left on the laptop and can be interrupted at any time:
+  `powershell -ExecutionPolicy Bypass -File .\scripts\windows\run.ps1 followup`.

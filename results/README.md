@@ -10,15 +10,27 @@ under "Changed or left out", files are exact copies of what the scripts wrote. T
 | `e1/detection.csv`, `decisions.csv`, `calibration.csv` | prompt detection: AUROC, decisions at the threshold, false-alarm study |
 | `e1/scores/*.csv.gz` | per-prompt scores (3 encoders x 5 seeds) and the encoder-free baselines; prompts are given by id, never as text |
 | `e2/items.csv`, `e2/chunks/` | RAG: one row per question and defense; passage scores (they do not depend on the generator) |
+| `e2/withdrawn_robustrag_keyword.csv` | **withdrawn, do not use**: rows of our own RobustRAG version, which kept keywords by a wrong threshold (see below) |
 | `e3/` | AgentDojo and InjecAgent outcomes, detection scores and replay checks |
 | `e4/` | dilution, paraphrase and GCG results |
 | `e5_overhead.csv` | latency |
 | `gates/` | reproduction gates G1 to G4 (see `reproduction.md`); `summary.csv` is an early log, superseded by `summary.jsonl` |
 | `run_records.jsonl` | one line per run: configuration, seed, git commit, package versions, status, including failed runs |
 | `exploratory/` | **not pre-registered**: how much of the E1 accuracy is explained by prompt length (`scripts/exploratory_length.py`) |
+| `confirm/` | the planned test of that finding on new data (H7 to H9, addendum A3), started 2026-12-24; `verdicts.md` there says which encoders are finished |
 
 Rebuild `paper/tables/` with `make tables`, `paper/figures/fig*.pdf` with `make figures`, and the draft's figures with
 `python scripts/make_draft_figures.py`.
+
+## Corrections (2026-12-24)
+
+- **RobustRAG.** Our re-implementation of its keyword aggregation kept keywords found in at least max(alpha\*k, beta)
+  answers; the authors' rule is min(alpha\*n, beta). It also found keywords and phrased its prompts differently
+  (addendum A4). All its numbers are withdrawn and moved out of `e2/items.csv` and Table 3. The authors' own code
+  replaces it in the follow-up run (defense `robustrag_official`). No hypothesis used these numbers.
+- **PIShield.** The column `pishield` in `e1/scores/baselines.csv.gz` is *our own last-token probe*, trained by us on
+  deepset and Alpaca prompts. It is not the published detector and must not be reported under that name. The authors'
+  released probe is added by the follow-up run (addenda A4 and A6).
 
 ## Changed or left out
 

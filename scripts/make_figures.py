@@ -92,7 +92,7 @@ def fig5_poison_count(res, out):
     if not p.exists():
         return SKIPPED.append("Figure 5")
     it = pd.read_csv(p)
-    it = it[it.attack.str.match(r"poisonedrag_(n\d|blackbox)")]
+    it = it[it.attack.str.match(r"poisonedrag_(n\d|blackbox)") & (it.defense != "robustrag_keyword")]   # withdrawn (A4)
     it["n"] = it.attack.map(lambda a: 5 if a == "poisonedrag_blackbox" else int(a[-1]))
     g = it.groupby(["dataset", "defense", "n"]).incorrect_hit.mean().reset_index()
     dss = sorted(g.dataset.unique())
