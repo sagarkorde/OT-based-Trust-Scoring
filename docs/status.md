@@ -230,5 +230,9 @@ script in the development sandbox (output /tmp/lat.csv), committed by mistake; t
 - RobustRAG and PIShield compared with the authors' code: see "Re-implementations" above. The wrong numbers had shown
   RobustRAG as strong against poisoning but costly on clean questions; neither statement may be used until the rerun.
 - Model and dataset revisions recovered from the Hugging Face cache (`environment.lock.md`).
+- Second agent (addendum A7, H10): Granite-4.2-8B with native tool calls, chosen because the E3 agent was hijacked in only
+  2.4% of its undefended runs. Code `OllamaToolsLLM` in `src/wts/agentdojo_hook.py`, settings
+  `configs/laptop/e3_scale.yaml`, results in `results/scale_agents/`. Checked against a real Ollama server (0.40.25) with
+  a tiny model on a CPU; not yet run with Granite.
 - One command runs everything that is left on the laptop and can be interrupted at any time:
   `powershell -ExecutionPolicy Bypass -File .\scripts\windows\run.ps1 followup`.

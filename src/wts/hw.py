@@ -176,6 +176,30 @@ def ensure_ollama_running(url: str = "http://localhost:11434", wait_s: int = 120
                        "(see logs/ollama_serve.log). Open the Ollama app from the Start menu, then rerun.")
 
 
+def ensure_ollama_model(model: str, url: str = "http://localhost:11434"):
+    """Download `model` with Ollama if it is not there yet, with progress lines."""
+    import json
+    import urllib.request
+    ensure_ollama_running(url)
+    with urllib.request.urlopen(f"{url}/api/tags", timeout=10) as r:
+        have = {m["name"] for m in json.loads(r.read())["models"]}
+    if model in have or f"{model}:latest" in have:
+        return
+    print(f"[ollama] downloading {model} ...", flush=True)
+    req = urllib.request.Request(f"{url}/api/pull", data=json.dumps({"model": model}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    shown = 0
+    with urllib.request.urlopen(req, timeout=7200) as r:
+        for line in r:
+            msg = json.loads(line or b"{}")
+            if "error" in msg:
+                raise RuntimeError(f"ollama could not download {model}: {msg['error']}")
+            share = 100 * msg.get("completed", 0) / max(msg.get("total", 0), 1)
+            if msg.get("total", 0) > 1e8 and share >= shown + 10:
+                shown = int(share // 10 * 10)
+                print(f"[ollama] {model}: {shown}% of {msg['total'] / 1e9:.1f} GB", flush=True)
+
+
 def ensure_ollama_tag(name: str, base: str, num_ctx: int, url: str = "http://localhost:11434",
                       template_from: str | None = None, num_predict: int | None = None):
     """Create the fixed-context Ollama tag `name` from `base` if it does not exist (pulls `base` if needed).

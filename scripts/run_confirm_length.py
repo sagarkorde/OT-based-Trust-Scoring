@@ -77,7 +77,8 @@ def encode_everything(ec: dict, cfg: dict, sources: dict, attacks: list[dict]):
     """Fill the cache for one encoder: every source's benign prompts, the attacks, and the prompts of a second source
     that are scored against the first one's reference (cfg['shift'])."""
     from wts.cache import ensure_encoded
-    from wts.hw import free_gpu
+    from wts.hw import free_gpu, ollama_unload_all
+    ollama_unload_all()                       # an agent model may still hold the GPU
     need = {s: [r["text"] for r in main + attacks] for s, (main, _) in sources.items()}
     for s, other in cfg["shift"].items():
         need[s] += [r["text"] for r in sources[other][0][:cfg["split"]["test"]]]

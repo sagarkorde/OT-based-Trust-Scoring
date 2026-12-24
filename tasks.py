@@ -3,7 +3,7 @@
   python tasks.py <task> [--profile default|laptop]
 
 Tasks: benchmarks, test, smoke, latency, gate-check, gates, e1, e2, e3, e4, tables, figures, refs, all
-       followup   everything planned after the first draft (hypotheses.md, addenda A3 to A6; laptop profile): exact
+       followup   everything planned after the first draft (hypotheses.md, addenda A3 to A7; laptop profile): exact
                   versions, the length confirmation, the corrected baselines and the scale checks. Runs the steps one
                   after the other, goes on with the independent ones if one fails, and can be stopped (Ctrl+C) and
                   started again at any time: finished work is kept. `--only 4 7` runs single steps.
@@ -80,6 +80,7 @@ def keep_awake():
 def followup_steps(s, C: str) -> list[tuple]:
     """(name, steps it needs, command). What the paper needs comes first, the longest run last."""
     length = lambda cfg: s("run_confirm_length.py", "--config", f"{C}/{cfg}.yaml")
+    agents = lambda cfg: s("run_e3_agentdojo.py", "--config", f"{C}/{cfg}.yaml")
     return [
         ("code of the compared methods", [], [PY, __file__, "benchmarks"]),
         ("exact versions", [], s("record_versions.py")),
@@ -87,9 +88,11 @@ def followup_steps(s, C: str) -> list[tuple]:
         ("length test, Llama layer 16", [3], length("confirm")),
         ("published detectors", [1, 3], s("run_confirm_baselines.py", "--e1-config", f"{C}/e1.yaml")),
         ("RobustRAG, authors' code", [1], s("run_e2_rag.py", "--config", f"{C}/e2.yaml")),
+        ("second agent, Granite 4.2 8B", [], agents("e3_scale")),
         ("scale c, 14B generator", [1], s("run_e2_rag.py", "--config", f"{C}/e2_scale.yaml")),
         ("scale a, uncompressed weights", [3], length("scale_a")),
         ("scale b, larger model", [3], length("scale_b")),
+        ("second agent, other defenses", [7], agents("e3_scale_compare")),
     ]
 
 

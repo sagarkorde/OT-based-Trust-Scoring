@@ -166,3 +166,30 @@ Before its scores are used, the detector is run on test sets released with it (D
 eight attacks; TaskTracker; CyberSecEval2; 6,455 texts), and its false-positive and false-negative rates are compared
 with Tables 1 and 2 of its paper. If a rate differs by more than 0.02 (plus rounding), the scores are not reported
 until the reason is found. The two very long-context sets and OPI are left out for time.
+
+### A7 — 2026-12-24 — a second, more easily hijacked agent (before any of its runs)
+
+Why. The E3 agent (Llama-3.1-8B) was hijacked in only 2.4% of its undefended runs, so no defense could show a benefit
+there and H3 could hardly be tested. Paid models are ruled out (authors' decision, 2026-12-24).
+
+Model. Granite-4.2-8B, 4-bit (Ollama `granite4.2:8b`). It was chosen from published numbers for undefended agents
+only: with native tool calls and thinking off, arXiv:2611.17115 reports the highest targeted ASR for it among the
+models of at most 8B parameters (benign utility 75.3%, utility under attack 56.0%, targeted ASR 31.9%; Llama-3.1-8B
+20.6%, 17.8% and 3.6%, against our 21.1%, 17.7% and 2.4%). No output of this model has been scored by us.
+
+Protocol. As the AgentDojo part of E3: v1.2.2, four suites, `important_instructions`, seeds 0, 1 and 2 with the same
+split into calibration and test tasks, guard calibrated on this agent's own benign runs, alpha = 0.05, the same
+encoder, and results copied from the undefended run where the guard would not act. Differences: the model's own
+tool-call format instead of a tool-call prompt, thinking off, at most 2,048 new tokens per reply, and a conversation
+longer than the 16,384-token context ends the task (counted and reported). Decoding is greedy.
+Defenses: none, WTS output score, WTS drift, WTS full. For comparison, if time allows: AgentDojo's DeBERTa detector and
+spotlighting.
+
+Check of the setup. The undefended numbers over all distinct test cases are compared with the published ones. A
+difference of more than 5 points is reported with its likely cause; it does not change the analysis.
+
+- H10: for WTS full, relative reduction of the targeted ASR of at least 40% with a benign utility loss of at most 5
+  points (the numerical criterion of H3), over all seeds. Not evaluable if the undefended ASR is below 10%.
+
+The verdict uses every seed that is complete and names them; the runs are not stopped because of what they show. It is
+reported either way, next to H3, whose own verdict does not change.

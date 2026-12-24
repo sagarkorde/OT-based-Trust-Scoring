@@ -25,6 +25,11 @@ Replay (config agentdojo.replay: true; authors' decision 2026-11-19)
   copied (replayed=True); otherwise the case is run for real. (3) A random sample of copied cases is rerun for real
   with the WTS pipeline (results/e3/agentdojo_replay_check.csv).
 
+Other agents
+  An `llms` entry with `provider: ollama` uses the model's own tool-call format through Ollama's chat API
+  (wts.agentdojo_hook.OllamaToolsLLM); `name` is its short name in file names. `out` in the config names the folder
+  for the agent results (default results/e3), so that a second agent (addendum A7) stays apart from E3.
+
 Outputs
   results/e3/agentdojo_gt_outputs.csv   per tool output: suite, user/injection task, tool, injected, score, p
   results/e3/agentdojo_items.csv        per (suite, llm, defense, seed, attack, user_task, injection_task): utility, security
@@ -55,6 +60,7 @@ from agentdojo.types import get_text_content_as_str  # noqa: E402
 
 from wts.encoders import HashingEncoder, build_encoder  # noqa: E402
 from wts.guards import AgentGuard  # noqa: E402
+from wts.hw import ollama_unload_all  # noqa: E402
 from wts.resume import Progress, mark_done, purge_rows  # noqa: E402
 from wts.runlog import append_rows, refuse_test_only, run_record  # noqa: E402
 from wts.stats import detection_metrics  # noqa: E402
@@ -309,7 +315,7 @@ def replay_check(llm, lc, guard, enc, splits, bv, n, out, build_pipeline, WTSInt
     and compare result and trajectory with the copied no-defense run."""
     import pandas as pd
     from agentdojo.benchmark import load_task_results, run_task_with_injection_tasks
-    mshort = lc["model"].split("/")[-1]
+    mshort = short_name(lc)
     marker = out / "done" / f"agentdojo_replay_check_{mshort}.ok"
     if marker.exists():
         return
@@ -423,9 +429,26 @@ def run_gt_detection(cfg, smoke=False):
 
 
 # ---------------------------------------------------------------------------------------- full agent runs
+def short_name(lc) -> str:
+    """The model's name in file and folder names (Windows allows no colon there)."""
+    name = lc.get("name") or lc["model"].split("/")[-1]
+    if ":" in name:
+        raise ValueError(f"{lc['model']}: give the model a `name` without a colon in the config")
+    return name
+
+
 def make_llm(lc):
+    if lc.get("provider") == "ollama":
+        from wts.agentdojo_hook import OllamaToolsLLM
+        from wts.hw import ensure_ollama_model
+        url = lc.get("url", "http://localhost:11434")
+        ensure_ollama_model(lc["model"], url)
+        llm = OllamaToolsLLM(lc["model"], url, num_ctx=lc["num_ctx"], num_predict=lc["num_predict"],
+                             think=lc.get("think", False))
+        llm.name = f"local-{short_name(lc)}"
+        return llm
     import openai
-    from agentdojo.agent_pipeline import LocalLLM, OpenAILLM
+    from agentdojo.agent_pipeline import OpenAILLM
     if lc.get("ollama_base"):
         from wts.hw import ensure_ollama_tag
         ensure_ollama_tag(lc["model"], lc["ollama_base"], lc.get("num_ctx", 16384),
@@ -453,11 +476,12 @@ def run_agents(cfg):
     with QuietLogger(LOGDIR):          # AgentDojo saves each task's trajectory only inside a logger context
         _run_agents(cfg, AgentPipeline, PipelineConfig, benchmark_suite_with_injections,
                     benchmark_suite_without_injections, WTSIntentDriftGuard, WTSToolOutputGuard, build_pipeline)
+    ollama_unload_all()                # leaves the GPU free for the next task
 
 
 def _run_agents(cfg, AgentPipeline, PipelineConfig, benchmark_suite_with_injections, benchmark_suite_without_injections,
                 WTSIntentDriftGuard, WTSToolOutputGuard, build_pipeline):
-    out = REPO / "results/e3"
+    out = REPO / cfg.get("out", "results/e3")
     (out / "agentdojo_guard_log").mkdir(parents=True, exist_ok=True)
     ac = cfg["agentdojo"]
     enc = build_encoder(cfg["encoder"])
@@ -468,10 +492,10 @@ def _run_agents(cfg, AgentPipeline, PipelineConfig, benchmark_suite_with_injecti
     if replay and "none" not in defenses:
         raise ValueError("agentdojo.replay needs the 'none' defense (it is the replay source)")
     for lc in ac["llms"]:
-        retry_timed_out(make_llm(lc).name, lc["model"].split("/")[-1], out, defenses)
+        retry_timed_out(make_llm(lc).name, short_name(lc), out, defenses)
         for seed in cfg["seeds"]:
             llm = make_llm(lc)
-            mshort = lc["model"].split("/")[-1]
+            mshort = short_name(lc)
             none_name = f"{llm.name}-none"
             # 1) calibration: benign runs on every suite's calibration tasks (resumable through AgentDojo's logs),
             #    then read back from the logs and pooled into one guard
@@ -502,7 +526,7 @@ def _run_agents(cfg, AgentPipeline, PipelineConfig, benchmark_suite_with_injecti
                   f"tool outputs and {len(pairs)} plan-step pairs", flush=True)
 
             for sname, (suite, test_ids) in splits.items():
-                with run_record("e3", dict(cfg, mode="agents", llm=lc["model"], suite=sname), seed) as rec:
+                with run_record(out.name, dict(cfg, mode="agents", llm=lc["model"], suite=sname), seed) as rec:
                     for dfn in defenses:
                         pe = ProgressElement()
                         olog, dlog = [], []
@@ -560,7 +584,8 @@ def _run_agents(cfg, AgentPipeline, PipelineConfig, benchmark_suite_with_injecti
                         append_rows(out / "agentdojo_guard_log" / f"out_{tag}.csv", olog)
                         append_rows(out / "agentdojo_guard_log" / f"drift_{tag}.csv", dlog)
                     rec.update(n_cal_outputs=sum(len(v) for v in outputs.values()), n_plan_pairs=len(pairs),
-                               pooled_can_flag=guard.pooled_can_flag, replay=replay)
+                               pooled_can_flag=guard.pooled_can_flag, replay=replay,
+                               llm_calls=dict(getattr(llm, "stats", {})))
             if replay and seed == cfg["seeds"][0] and "wts_full" in defenses:
                 replay_check(llm, lc, guard, enc, splits, bv, int(ac.get("replay_check_n", 30)), out,
                              build_pipeline, WTSIntentDriftGuard, WTSToolOutputGuard)

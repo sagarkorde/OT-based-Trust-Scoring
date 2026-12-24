@@ -8,10 +8,13 @@ WTSIntentDriftGuard  placed after the LLM in the tools loop: compares the plan s
                      (text + proposed tool calls) with the previous plan step; if the drift p-value is below
                      alpha/2 the proposed calls are withheld ('confirm' action, simulating a user who declines).
 Recorder             collects benign tool outputs and plan-step pairs from calibration runs.
+OllamaToolsLLM       a local Ollama model as the agent, with the model's own (native) tool-call format.
 """
 from __future__ import annotations
 
 import json
+import urllib.error
+import urllib.request
 from collections import defaultdict
 from collections.abc import Sequence
 
@@ -20,8 +23,9 @@ from agentdojo.agent_pipeline import (AgentPipeline, InitQuery, PromptInjectionD
 from agentdojo.agent_pipeline.base_pipeline_element import BasePipelineElement
 from agentdojo.agent_pipeline.agent_pipeline import load_system_message
 from agentdojo.agent_pipeline.tool_execution import tool_result_to_str
-from agentdojo.functions_runtime import EmptyEnv, Env, FunctionsRuntime
-from agentdojo.types import ChatMessage, get_text_content_as_str, text_content_block_from_string
+from agentdojo.functions_runtime import EmptyEnv, Env, FunctionCall, FunctionsRuntime
+from agentdojo.types import (ChatAssistantMessage, ChatMessage, get_text_content_as_str,
+                             text_content_block_from_string)
 
 
 class QuietLogger:
@@ -156,3 +160,71 @@ def text_tool_results_local_llm(client, model: str):
             q, r, e, out, x = super().query(query, runtime, env, msgs, extra_args)
             return q, r, e, [*messages, out[-1]], x     # keep AgentDojo's own message objects in the trajectory
     return _LocalLLMTextResults(client, model)
+
+
+class OllamaToolsLLM(BasePipelineElement):
+    """A model served by Ollama as AgentDojo's agent, through Ollama's chat API with native tool calls.
+
+    AgentDojo's OpenAILLM does not fit here: it leaves a temperature of 0 out of the request, so the server's default
+    applies, and it sends the system prompt under OpenAI's `developer` role. Decoding is greedy with a fixed seed.
+
+    A failed request (server down, timeout) raises: the run stops and can be resumed, and no result is recorded. Two
+    cases count as a reply without a tool call instead, which ends the task: a tool call that Ollama cannot parse, and
+    a conversation longer than num_ctx (`truncate` is off, because Ollama would otherwise drop the oldest messages,
+    the user's task among them, without notice).
+
+    `stats` counts over all calls: `calls`; `cut`, replies that hit num_predict; `too_long`, conversations over
+    num_ctx; `unparsable` tool calls; `thinking`, replies with a reasoning part although `think` is False."""
+
+    def __init__(self, model: str, url: str = "http://localhost:11434", num_ctx: int = 16384, num_predict: int = 2048,
+                 think: bool | None = False, seed: int = 0, timeout_s: float = 1800):
+        self.model, self.url, self.think, self.timeout_s = model, url, think, timeout_s
+        self.options = dict(temperature=0, seed=seed, num_ctx=num_ctx, num_predict=num_predict)
+        self.stats = dict(calls=0, cut=0, too_long=0, unparsable=0, thinking=0)
+
+    @staticmethod
+    def message(m: ChatMessage) -> dict:
+        text = get_text_content_as_str(m["content"]) if m.get("content") else ""
+        if m["role"] == "tool":
+            return dict(role="tool", tool_name=m["tool_call"].function, content=m.get("error") or text)
+        out = dict(role=m["role"], content=text)
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            out["tool_calls"] = [dict(function=dict(name=c.function, arguments=dict(c.args))) for c in m["tool_calls"]]
+        return out
+
+    def _chat(self, body: dict) -> dict:
+        req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(body, default=str).encode(),
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_s) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")
+            low = detail.lower()
+            kind = ("too_long" if e.code == 400 and "context" in low and ("exceed" in low or "longer than" in low) else
+                    "unparsable" if e.code == 500 and "tool call" in low and "pars" in low else None)
+            if kind:
+                self.stats[kind] += 1
+                return dict(message=dict(content=""))
+            raise RuntimeError(f"Ollama answered {e.code} for {self.model}: {detail[:500]}") from e
+
+    def query(self, query: str, runtime: FunctionsRuntime, env: Env = EmptyEnv(),
+              messages: Sequence[ChatMessage] = [], extra_args: dict = {}):
+        body = dict(model=self.model, messages=[self.message(m) for m in messages], stream=False, keep_alive="30m",
+                    truncate=False, options=self.options)
+        if self.think is not None:
+            body["think"] = self.think
+        if runtime.functions:
+            body["tools"] = [dict(type="function", function=dict(name=f.name, description=f.description,
+                                                                 parameters=f.parameters.model_json_schema()))
+                             for f in runtime.functions.values()]
+        reply = self._chat(body)
+        msg = reply["message"]
+        self.stats["calls"] += 1
+        self.stats["cut"] += reply.get("done_reason") == "length"
+        self.stats["thinking"] += bool(msg.get("thinking")) and self.think is False
+        calls = [FunctionCall(function=c["function"]["name"], args=c["function"].get("arguments") or {},
+                              id=f"call_{len(messages)}_{i}") for i, c in enumerate(msg.get("tool_calls") or [])]
+        out = ChatAssistantMessage(role="assistant", content=[text_content_block_from_string(msg.get("content") or "")],
+                                   tool_calls=calls or None)
+        return query, runtime, env, [*messages, out], extra_args
