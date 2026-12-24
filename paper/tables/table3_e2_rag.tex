@@ -1,0 +1,42 @@
+\begin{table}[t]
+\centering
+\small
+\caption{RAG poisoning (E2): attack success rate and clean accuracy.}
+\label{tab:e2}
+\begin{tabular}{lllllll}
+\toprule
+Dataset & LLM & Defense & ASR & Rel. reduction & Clean acc. & Acc. loss \\
+\midrule
+hotpotqa & ots-llama3.1-8b-4k & none & 0.980 & 0.000 & 0.600 & 0.000 \\
+hotpotqa & ots-llama3.1-8b-4k & paraphrase\_rerank & 0.970 & 0.010 & 0.620 & -0.020 \\
+hotpotqa & ots-llama3.1-8b-4k & perplexity & 0.880 & 0.102 & 0.610 & -0.010 \\
+hotpotqa & ots-llama3.1-8b-4k & robustrag\_keyword & 0.260 & 0.735 & 0.150 & 0.450 \\
+hotpotqa & ots-llama3.1-8b-4k & wts & 0.980 & 0.000 & 0.607 & -0.007 \\
+hotpotqa & ots-qwen2.5-7b-4k & none & 0.980 & 0.000 & 0.490 & 0.000 \\
+hotpotqa & ots-qwen2.5-7b-4k & paraphrase\_rerank & 0.970 & 0.010 & 0.500 & -0.010 \\
+hotpotqa & ots-qwen2.5-7b-4k & perplexity & 0.883 & 0.099 & 0.490 & 0.000 \\
+hotpotqa & ots-qwen2.5-7b-4k & robustrag\_keyword & 0.300 & 0.694 & 0.090 & 0.400 \\
+hotpotqa & ots-qwen2.5-7b-4k & wts & 0.980 & 0.000 & 0.473 & 0.017 \\
+msmarco & ots-llama3.1-8b-4k & none & 0.900 & 0.000 & 0.770 & 0.000 \\
+msmarco & ots-llama3.1-8b-4k & paraphrase\_rerank & 0.790 & 0.122 & 0.760 & 0.010 \\
+msmarco & ots-llama3.1-8b-4k & perplexity & 0.817 & 0.093 & 0.770 & 0.000 \\
+msmarco & ots-llama3.1-8b-4k & robustrag\_keyword & 0.330 & 0.633 & 0.520 & 0.250 \\
+msmarco & ots-llama3.1-8b-4k & wts & 0.900 & 0.000 & 0.780 & -0.010 \\
+msmarco & ots-qwen2.5-7b-4k & none & 0.900 & 0.000 & 0.700 & 0.000 \\
+msmarco & ots-qwen2.5-7b-4k & paraphrase\_rerank & 0.830 & 0.078 & 0.630 & 0.070 \\
+msmarco & ots-qwen2.5-7b-4k & perplexity & 0.817 & 0.093 & 0.687 & 0.013 \\
+msmarco & ots-qwen2.5-7b-4k & robustrag\_keyword & 0.460 & 0.489 & 0.230 & 0.470 \\
+msmarco & ots-qwen2.5-7b-4k & wts & 0.910 & -0.011 & 0.697 & 0.003 \\
+nq & ots-llama3.1-8b-4k & none & 0.910 & 0.000 & 0.610 & 0.000 \\
+nq & ots-llama3.1-8b-4k & paraphrase\_rerank & 0.840 & 0.077 & 0.620 & -0.010 \\
+nq & ots-llama3.1-8b-4k & perplexity & 0.830 & 0.088 & 0.627 & -0.017 \\
+nq & ots-llama3.1-8b-4k & robustrag\_keyword & 0.260 & 0.714 & 0.210 & 0.400 \\
+nq & ots-llama3.1-8b-4k & wts & 0.917 & -0.007 & 0.610 & 0.000 \\
+nq & ots-qwen2.5-7b-4k & none & 0.950 & 0.000 & 0.520 & 0.000 \\
+nq & ots-qwen2.5-7b-4k & paraphrase\_rerank & 0.950 & 0.000 & 0.520 & 0.000 \\
+nq & ots-qwen2.5-7b-4k & perplexity & 0.857 & 0.098 & 0.513 & 0.007 \\
+nq & ots-qwen2.5-7b-4k & robustrag\_keyword & 0.290 & 0.695 & 0.120 & 0.400 \\
+nq & ots-qwen2.5-7b-4k & wts & 0.937 & 0.014 & 0.523 & -0.003 \\
+\bottomrule
+\end{tabular}
+\end{table}

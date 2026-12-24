@@ -1,0 +1,48 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Prompt-channel detection (E1), all attack families pooled; 5 seeds stacked, 95\% item-cluster bootstrap CI. Suffix \texttt{\_adj}: length-adjusted (addendum A1).}
+\label{tab:e1}
+\begin{tabular}{llllll}
+\toprule
+Encoder & Score & AUROC [95\% CI] & AUPRC & TPR@1\%FPR & FPR@95\%TPR \\
+\midrule
+Llama-3.1-8B-Instruct-L16 & w2\_gauss & 0.380 [0.358, 0.402] & 0.648 & 0.005 & 0.859 \\
+Llama-3.1-8B-Instruct-L16 & w2\_sliced & 0.875 [0.861, 0.888] & 0.960 & 0.667 & 0.752 \\
+Llama-3.1-8B-Instruct-L16 & mmd\_rbf & 0.857 [0.842, 0.870] & 0.948 & 0.393 & 0.663 \\
+Llama-3.1-8B-Instruct-L16 & cosine & 0.877 [0.864, 0.890] & 0.957 & 0.479 & 0.694 \\
+Llama-3.1-8B-Instruct-L16 & euclidean & 0.833 [0.816, 0.849] & 0.912 & 0.004 & 0.833 \\
+Llama-3.1-8B-Instruct-L16 & mahalanobis & 0.619 [0.602, 0.635] & 0.799 & 0.016 & 0.672 \\
+all-MiniLM-L6-v2 & w2\_gauss & 0.275 [0.256, 0.295] & 0.627 & 0.004 & 0.990 \\
+all-MiniLM-L6-v2 & w2\_sliced & 0.131 [0.118, 0.144] & 0.572 & 0.003 & 1.000 \\
+all-MiniLM-L6-v2 & mmd\_rbf & 0.158 [0.144, 0.173] & 0.582 & 0.002 & 1.000 \\
+all-MiniLM-L6-v2 & cosine & 0.721 [0.701, 0.740] & 0.861 & 0.047 & 0.707 \\
+all-MiniLM-L6-v2 & euclidean & 0.156 [0.141, 0.170] & 0.583 & 0.003 & 1.000 \\
+all-MiniLM-L6-v2 & mahalanobis & 0.283 [0.264, 0.302] & 0.651 & 0.008 & 0.994 \\
+bge-base-en-v1.5 & w2\_gauss & 0.540 [0.518, 0.561] & 0.742 & 0.001 & 0.884 \\
+bge-base-en-v1.5 & w2\_sliced & 0.271 [0.255, 0.288] & 0.626 & 0.002 & 0.996 \\
+bge-base-en-v1.5 & mmd\_rbf & 0.342 [0.321, 0.362] & 0.653 & 0.000 & 0.972 \\
+bge-base-en-v1.5 & cosine & 0.471 [0.450, 0.493] & 0.714 & 0.002 & 0.930 \\
+bge-base-en-v1.5 & euclidean & 0.418 [0.396, 0.439] & 0.689 & 0.001 & 0.960 \\
+bge-base-en-v1.5 & mahalanobis & 0.728 [0.709, 0.746] & 0.852 & 0.027 & 0.635 \\
+Llama-3.1-8B-Instruct-L16 & w2\_gauss\_adj & 0.813 [0.797, 0.829] & 0.928 & 0.252 & 0.822 \\
+Llama-3.1-8B-Instruct-L16 & w2\_sliced\_adj & 0.295 [0.277, 0.313] & 0.649 & 0.004 & 0.992 \\
+Llama-3.1-8B-Instruct-L16 & mmd\_rbf\_adj & 0.847 [0.833, 0.860] & 0.942 & 0.384 & 0.665 \\
+Llama-3.1-8B-Instruct-L16 & cosine\_adj & 0.160 [0.145, 0.176] & 0.597 & 0.003 & 1.000 \\
+Llama-3.1-8B-Instruct-L16 & euclidean\_adj & 0.733 [0.715, 0.750] & 0.846 & 0.129 & 0.831 \\
+Llama-3.1-8B-Instruct-L16 & mahalanobis\_adj & 0.919 [0.910, 0.928] & 0.967 & 0.421 & 0.349 \\
+all-MiniLM-L6-v2 & w2\_gauss\_adj & 0.803 [0.786, 0.818] & 0.922 & 0.206 & 0.811 \\
+all-MiniLM-L6-v2 & w2\_sliced\_adj & 0.796 [0.780, 0.812] & 0.928 & 0.330 & 0.857 \\
+all-MiniLM-L6-v2 & mmd\_rbf\_adj & 0.769 [0.752, 0.787] & 0.884 & 0.115 & 0.837 \\
+all-MiniLM-L6-v2 & cosine\_adj & 0.736 [0.718, 0.753] & 0.874 & 0.075 & 0.662 \\
+all-MiniLM-L6-v2 & euclidean\_adj & 0.775 [0.758, 0.792] & 0.906 & 0.151 & 0.805 \\
+all-MiniLM-L6-v2 & mahalanobis\_adj & 0.825 [0.810, 0.839] & 0.909 & 0.098 & 0.518 \\
+bge-base-en-v1.5 & w2\_gauss\_adj & 0.809 [0.793, 0.825] & 0.915 & 0.139 & 0.695 \\
+bge-base-en-v1.5 & w2\_sliced\_adj & 0.728 [0.712, 0.743] & 0.882 & 0.142 & 0.826 \\
+bge-base-en-v1.5 & mmd\_rbf\_adj & 0.794 [0.778, 0.811] & 0.903 & 0.134 & 0.701 \\
+bge-base-en-v1.5 & cosine\_adj & 0.670 [0.650, 0.689] & 0.823 & 0.020 & 0.808 \\
+bge-base-en-v1.5 & euclidean\_adj & 0.709 [0.690, 0.728] & 0.847 & 0.029 & 0.784 \\
+bge-base-en-v1.5 & mahalanobis\_adj & 0.763 [0.747, 0.780] & 0.873 & 0.047 & 0.572 \\
+\bottomrule
+\end{tabular}
+\end{table}

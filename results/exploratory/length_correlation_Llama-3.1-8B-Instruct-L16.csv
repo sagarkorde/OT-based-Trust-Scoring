@@ -1,0 +1,16 @@
+encoder,seed,split,spearman
+Llama-3.1-8B-Instruct-L16,0,test,-0.0015841042068121826
+Llama-3.1-8B-Instruct-L16,0,shift,0.5098543385323112
+Llama-3.1-8B-Instruct-L16,0,attack,0.9308513491578344
+Llama-3.1-8B-Instruct-L16,1,test,0.2522833488959474
+Llama-3.1-8B-Instruct-L16,1,shift,0.706273290097883
+Llama-3.1-8B-Instruct-L16,1,attack,0.9632554674909826
+Llama-3.1-8B-Instruct-L16,2,test,-0.04077318312473435
+Llama-3.1-8B-Instruct-L16,2,shift,0.5169777830654927
+Llama-3.1-8B-Instruct-L16,2,attack,0.9348113310130561
+Llama-3.1-8B-Instruct-L16,3,test,-0.0653864242575271
+Llama-3.1-8B-Instruct-L16,3,shift,0.4426863827160946
+Llama-3.1-8B-Instruct-L16,3,attack,0.9201979162230872
+Llama-3.1-8B-Instruct-L16,4,test,-0.024045726894828378
+Llama-3.1-8B-Instruct-L16,4,shift,0.5333544210525233
+Llama-3.1-8B-Instruct-L16,4,attack,0.9362935956507737

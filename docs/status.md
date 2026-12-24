@@ -1,5 +1,9 @@
 # Status — 2026-11-15
 
+> **Update 2026-12-24:** all gates and experiments E1 to E5 are complete, and the results are in
+> [`results/`](../results/README.md). The next paragraph and the phase table describe the state on 2026-11-15; the dated
+> notes further down record what happened since.
+
 Everything the plan specifies that can be built and checked without a GPU or model downloads is done and
 tested. **No experimental result exists yet.** The next step is Phase 2 (reproduction gates) on a GPU
 machine; `make e1`..`make e4` refuse to run until `reproduction.md` shows all four gates PASS.
@@ -204,3 +208,13 @@ script in the development sandbox (output /tmp/lat.csv), committed by mistake; t
 - Verdicts: H1 raw NOT SUPPORTED (0/3); H1 length-adjusted NOT SUPPORTED (1/3, BGE only); H2 NOT SUPPORTED (0/6);
   H3 AgentDojo NOT SUPPORTED; H4 SUPPORTED in distribution, but coverage under shift exceeds alpha by up to 0.271;
   H5 NOT EVALUABLE; H6 NOT SUPPORTED.
+
+### Results published in the repository; exploratory length analysis (2026-12-24)
+- Results, tables and figures added under results/ and paper/. Raw attack text, answers to harmful requests and agent
+  transcripts are left out; results/README.md lists every changed or omitted file.
+- EXPLORATORY (not pre-registered, designed after the E1 results were known; scripts/exploratory_length.py): token count
+  alone separates E1 attacks from Alpaca prompts with AUROC 0.895 (BGE tokenizer; pooled, mean over seeds), above the
+  length-adjusted W2 score (0.80 to 0.81). With each jailbreak paired to an Alpaca prompt of equal length, W2 falls to
+  0.43 to 0.47 on jailbreaks, but only about 5 % of jailbreaks find a partner; with LMSYS as the benign source (50 %
+  paired) it is 0.45 to 0.53. The length adjustment (addendum A1) is fitted on short benign prompts and does not remove
+  the length signal among the much longer attacks (Spearman 0.60 to 0.94 with token count).

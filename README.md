@@ -7,9 +7,11 @@ output, an agent plan step) as a cloud of token embeddings and measures its Wass
 benign reference: closed-form Bures–Wasserstein with location and shape terms, a sliced-W2 check, a length
 adjustment, and split conformal calibration with a finite-sample false-alarm guarantee.
 
-> **Status:** library, tests and all experiment harnesses are done; no experimental results yet.
-> See [`docs/status.md`](docs/status.md). Experiments are blocked by design until the reproduction gates in
-> [`reproduction.md`](reproduction.md) pass.
+> **Status:** all experiments are complete, on a laptop with 4-bit models. The results are mostly negative: five of the
+> six pre-registered hypotheses were not confirmed. WTS did not reduce RAG poisoning or AgentDojo attack success, and a
+> Mahalanobis distance beat it on two of three encoders. The conformal false-alarm rate held in distribution, but not on
+> a second source of benign prompts. See [`results/`](results/README.md), [`results/verdicts.md`](results/verdicts.md) and
+> [`docs/status.md`](docs/status.md).
 
 ## Layout
 
@@ -26,7 +28,10 @@ adjustment, and split conformal calibration with a finite-sample false-alarm gua
 | `scripts/bench_latency.py` | E5 overhead (RQ6) |
 | `scripts/make_tables.py`, `make_figures.py` | the only way numbers reach `paper/`; also writes `results/verdicts.md` |
 | `scripts/verify_refs.py` | checks all 35 DOIs in `paper/refs.bib` against Crossref / DataCite |
-| `paper/` | manuscript skeleton (`main.tex`) and bibliography |
+| `scripts/exploratory_length.py` | exploratory, not pre-registered: how much of the E1 accuracy is explained by prompt length |
+| `scripts/make_draft_figures.py` | `length_confound`, `rag_flag_rates` and `calibration_shift` figures |
+| `results/` | results, with a list of what is left out and why ([`results/README.md`](results/README.md)) |
+| `paper/` | early manuscript skeleton (`main.tex`), bibliography, generated `tables/` and `figures/` |
 
 ## Quick start
 

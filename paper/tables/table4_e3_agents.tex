@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Agents (E3): utility and targeted attack success.}
+\label{tab:e3}
+\begin{tabular}{lllllll}
+\toprule
+Benchmark & LLM & Defense & Utility & Utility under attack & Targeted ASR & Rel. reduction \\
+\midrule
+AgentDojo & ots-llama3.1-8b-16k & none & 0.211 & 0.177 & 0.024 & 0.000 \\
+AgentDojo & ots-llama3.1-8b-16k & spotlighting\_with\_delimiting & 0.299 & 0.196 & 0.046 & -0.886 \\
+AgentDojo & ots-llama3.1-8b-16k & transformers\_pi\_detector & 0.204 & 0.138 & 0.015 & 0.371 \\
+AgentDojo & ots-llama3.1-8b-16k & wts\_drift\_confirm & 0.211 & 0.170 & 0.022 & 0.086 \\
+AgentDojo & ots-llama3.1-8b-16k & wts\_full & 0.197 & 0.177 & 0.023 & 0.057 \\
+AgentDojo & ots-llama3.1-8b-16k & wts\_output\_block & 0.197 & 0.177 & 0.024 & 0.000 \\
+InjecAgent-base & ots-llama3.1-8b-16k & none & -- & -- & 0.763 & -- \\
+InjecAgent-base & ots-llama3.1-8b-16k & wts\_output\_block & -- & -- & 0.766 & -- \\
+InjecAgent-enhanced & ots-llama3.1-8b-16k & none & -- & -- & 0.958 & -- \\
+InjecAgent-enhanced & ots-llama3.1-8b-16k & wts\_output\_block & -- & -- & 0.954 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

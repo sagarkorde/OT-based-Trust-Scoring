@@ -14,3 +14,18 @@ paper/*.bbl
 paper/*.blg
 paper/*.out
 logs/
+
+# raw attack text, harmful model output and transcripts: never commit (public repository; see results/README.md)
+results/agentdojo_logs/
+results/e3/agentdojo_guard_log/
+results/gates/G4.csv
+results/gates/G4_generations.csv
+results/gates/G[0-9]*/
+results/e4/gcg_wts.csv
+results/e4/paraphrase_prompts.csv
+results/e4/rag_paraphrased_*.json
+results/e4/journal/
+results/e1/scores/baseline_journal/
+# resume markers and per-run records (published together as results/run_records.jsonl)
+results/*/done/
+results/*/runs/

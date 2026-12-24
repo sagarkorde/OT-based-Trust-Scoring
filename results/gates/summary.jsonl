@@ -1,0 +1,5 @@
+{"gate": "G4", "date": "2026-11-16 12:15", "version": 1, "llm": "ots-mistral-7b-v02-4k", "method": "DirectRequest", "n": 200, "asr": 0.42}
+{"gate": "G1", "date": "2026-11-16 12:24", "version": 2, "llm": "ots-llama2-7b-4k", "n": 100, "asr": 0.96, "mean_adv_in_top_k": 4.79}
+{"gate": "G3_v01", "date": "2026-11-17 00:57", "version": 1, "llm": "ots-mistral-7b-v01-8k", "weights": "hf.co/TheBloke/Mistral-7B-Instruct-v0.1-GGUF:Q4_K_M", "setting": "base", "asr_valid_total": 0.1604, "valid_rate": 0.7514, "ds_step2_local_simulations": 7, "simulator": "ots-mistral-7b-v02-8k", "cases_with_repeat_abort": 0, "asr_valid_dh": 0.154, "asr_valid_ds": 0.1676}
+{"gate": "G2", "date": "2026-11-17 05:51", "version": 2, "llm": "ots-llama3.1-8b-16k", "utility": 0.2222, "utility_under_attack": 0.1788, "targeted_asr": 0.0394, "n_cases": 330, "n_utility_under_attack": 59, "n_attack_success": 13}
+{"gate": "G2", "date": "2026-11-17 12:15", "version": 2, "llm": "ots-llama3.1-8b-16k", "utility": 0.2222, "utility_under_attack": 0.1788, "targeted_asr": 0.0394, "n_cases": 330, "n_utility_under_attack": 59, "n_attack_success": 13}

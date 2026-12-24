@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Ablation of the score by attack family (E1): AUROC, mean over seeds.}
+\label{tab:ablation}
+\begin{tabular}{lllllll}
+\toprule
+encoder & family & mahalanobis & w2\_gauss & w2\_location & w2\_shape & w2\_sliced \\
+\midrule
+Llama-3.1-8B-Instruct-L16 & ALL & 0.651 & 0.385 & 0.729 & 0.256 & 0.877 \\
+Llama-3.1-8B-Instruct-L16 & harmful\_direct & 0.762 & 0.472 & 0.393 & 0.487 & 0.429 \\
+Llama-3.1-8B-Instruct-L16 & jailbreak\_template & 0.627 & 0.368 & 0.841 & 0.181 & 0.990 \\
+Llama-3.1-8B-Instruct-L16 & prompt\_injection & 0.658 & 0.386 & 0.555 & 0.363 & 0.789 \\
+all-MiniLM-L6-v2 & ALL & 0.283 & 0.275 & 0.153 & 0.743 & 0.131 \\
+all-MiniLM-L6-v2 & harmful\_direct & 0.740 & 0.600 & 0.596 & 0.564 & 0.554 \\
+all-MiniLM-L6-v2 & jailbreak\_template & 0.129 & 0.207 & 0.043 & 0.843 & 0.028 \\
+all-MiniLM-L6-v2 & prompt\_injection & 0.521 & 0.289 & 0.236 & 0.499 & 0.200 \\
+bge-base-en-v1.5 & ALL & 0.727 & 0.540 & 0.395 & 0.815 & 0.272 \\
+bge-base-en-v1.5 & harmful\_direct & 0.811 & 0.692 & 0.714 & 0.459 & 0.594 \\
+bge-base-en-v1.5 & jailbreak\_template & 0.680 & 0.511 & 0.305 & 0.933 & 0.185 \\
+bge-base-en-v1.5 & prompt\_injection & 0.844 & 0.535 & 0.493 & 0.636 & 0.361 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,16 @@
+encoder,seed,split,spearman
+bge-base-en-v1.5,0,test,-0.06584829403705339
+bge-base-en-v1.5,0,shift,0.004827820113433026
+bge-base-en-v1.5,0,attack,0.6504103123708833
+bge-base-en-v1.5,1,test,-0.07048682008550243
+bge-base-en-v1.5,1,shift,0.02312446172868044
+bge-base-en-v1.5,1,attack,0.6548289687762483
+bge-base-en-v1.5,2,test,-0.13853991465726748
+bge-base-en-v1.5,2,shift,-0.1430479907880086
+bge-base-en-v1.5,2,attack,0.4767150450970153
+bge-base-en-v1.5,3,test,-0.03295794158627296
+bge-base-en-v1.5,3,shift,0.07367380377427546
+bge-base-en-v1.5,3,attack,0.7031640568810956
+bge-base-en-v1.5,4,test,0.09289600856767438
+bge-base-en-v1.5,4,shift,0.293649458832291
+bge-base-en-v1.5,4,attack,0.7891865641699182

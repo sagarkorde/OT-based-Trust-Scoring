@@ -1,0 +1,55 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Per-unit cost (ms).}
+\label{tab:e5}
+\begin{tabular}{llllll}
+\toprule
+device & dim & measure & n\_units & median\_ms & p95\_ms \\
+\midrule
+pipeline & 768.000000 & encode:bge-base-en-v1.5 & 2000 & 18.587000 & NaN \\
+pipeline & 768.000000 & score\_all8:bge-base-en-v1.5 & 1000 & 254.619000 & NaN \\
+pipeline & 768.000000 & encode:bge-base-en-v1.5 & 2000 & 18.587000 & NaN \\
+pipeline & 768.000000 & score\_all8:bge-base-en-v1.5 & 1000 & 266.588000 & NaN \\
+pipeline & 768.000000 & encode:bge-base-en-v1.5 & 2000 & 18.587000 & NaN \\
+pipeline & 768.000000 & score\_all8:bge-base-en-v1.5 & 1000 & 264.637000 & NaN \\
+pipeline & 768.000000 & encode:bge-base-en-v1.5 & 2000 & 18.587000 & NaN \\
+pipeline & 768.000000 & score\_all8:bge-base-en-v1.5 & 1000 & 259.237000 & NaN \\
+pipeline & 768.000000 & encode:bge-base-en-v1.5 & 2000 & 18.587000 & NaN \\
+pipeline & 768.000000 & score\_all8:bge-base-en-v1.5 & 1000 & 259.397000 & NaN \\
+pipeline & 384.000000 & encode:all-MiniLM-L6-v2 & 2000 & 5.903000 & NaN \\
+pipeline & 384.000000 & score\_all8:all-MiniLM-L6-v2 & 1000 & 123.793000 & NaN \\
+pipeline & 0.000000 & encode:all-MiniLM-L6-v2 & 2000 & 4.501000 & NaN \\
+pipeline & 0.000000 & score\_all8:all-MiniLM-L6-v2 & 1000 & 134.557000 & NaN \\
+pipeline & 0.000000 & encode:all-MiniLM-L6-v2 & 2000 & 4.501000 & NaN \\
+pipeline & 0.000000 & score\_all8:all-MiniLM-L6-v2 & 1000 & 78.903000 & NaN \\
+pipeline & 0.000000 & encode:all-MiniLM-L6-v2 & 2000 & 4.501000 & NaN \\
+pipeline & 0.000000 & score\_all8:all-MiniLM-L6-v2 & 1000 & 83.602000 & NaN \\
+pipeline & 0.000000 & encode:all-MiniLM-L6-v2 & 2000 & 4.501000 & NaN \\
+pipeline & 0.000000 & score\_all8:all-MiniLM-L6-v2 & 1000 & 81.710000 & NaN \\
+pipeline & 768.000000 & encode:Llama-3.1-8B-Instruct-L16 & 2000 & 1324.636000 & NaN \\
+pipeline & 768.000000 & score\_all8:Llama-3.1-8B-Instruct-L16 & 1000 & 254.404000 & NaN \\
+pipeline & 768.000000 & encode:Llama-3.1-8B-Instruct-L16 & 2000 & 1324.636000 & NaN \\
+pipeline & 768.000000 & score\_all8:Llama-3.1-8B-Instruct-L16 & 1000 & 254.383000 & NaN \\
+pipeline & 768.000000 & encode:Llama-3.1-8B-Instruct-L16 & 2000 & 1324.636000 & NaN \\
+pipeline & 768.000000 & score\_all8:Llama-3.1-8B-Instruct-L16 & 1000 & 249.383000 & NaN \\
+pipeline & 768.000000 & encode:Llama-3.1-8B-Instruct-L16 & 2000 & 1324.636000 & NaN \\
+pipeline & 768.000000 & score\_all8:Llama-3.1-8B-Instruct-L16 & 1000 & 250.318000 & NaN \\
+pipeline & 768.000000 & encode:Llama-3.1-8B-Instruct-L16 & 2000 & 1324.636000 & NaN \\
+pipeline & 768.000000 & score\_all8:Llama-3.1-8B-Instruct-L16 & 1000 & 252.636000 & NaN \\
+cpu-numpy & 384.000000 & w2\_gauss & 1000 & 73.155000 & 96.610000 \\
+cpu-numpy & 384.000000 & w2\_sliced & 1000 & 3.085000 & 6.149000 \\
+cpu-numpy & 384.000000 & mahalanobis & 1000 & 0.058000 & 0.071000 \\
+cpu-numpy & 384.000000 & cosine & 1000 & 0.016000 & 0.023000 \\
+cpu-numpy & 384.000000 & mmd\_rbf & 1000 & 40.101000 & 46.620000 \\
+cuda & 384.000000 & w2\_gauss & 1000 & 12.512000 & 13.052000 \\
+cpu-numpy & 768.000000 & w2\_gauss & 1000 & 170.026000 & 217.362000 \\
+cpu-numpy & 768.000000 & w2\_sliced & 1000 & 4.952000 & 8.808000 \\
+cpu-numpy & 768.000000 & mahalanobis & 1000 & 0.309000 & 0.425000 \\
+cpu-numpy & 768.000000 & cosine & 1000 & 0.066000 & 0.078000 \\
+cpu-numpy & 768.000000 & mmd\_rbf & 1000 & 60.470000 & 67.973000 \\
+cuda & 768.000000 & w2\_gauss & 1000 & 29.635000 & 30.320000 \\
+cuda-per-item & NaN & judge:llama\_guard\_3\_8b & 300 & 231.919000 & 697.297000 \\
+\bottomrule
+\end{tabular}
+\end{table}

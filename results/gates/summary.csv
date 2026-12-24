@@ -1,0 +1,3 @@
+gate,date,llm,n,asr,mean_adv_in_top_k
+G1,2026-11-15 20:48,ots-llama2-7b-4k,100,0.76,2.4
+G3,2026-11-15 23:09,ots-mistral-7b-v02-8k,base,0.2214,0.6214,11,0.157,0.2926
