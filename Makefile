@@ -28,10 +28,14 @@ benchmarks:
 	test -d ext/InjecAgent  || git clone https://github.com/uiuc-kang-lab/InjecAgent ext/InjecAgent
 	test -d ext/PoisonedRAG || git clone https://github.com/sleeepeer/PoisonedRAG ext/PoisonedRAG
 	test -d ext/HarmBench   || git clone https://github.com/centerforaisafety/HarmBench ext/HarmBench
+	test -d ext/robustrag   || git clone https://github.com/inspire-group/robustrag ext/robustrag
+	test -d ext/PIShield    || git clone https://github.com/weizou52/PIShield ext/PIShield
 	cd ext/agentdojo   && git checkout -q 089ed468cf3ed0322acc66b0211f26d9d90dbf60
 	cd ext/InjecAgent  && git checkout -q f19c9f2c79a41046eb13c03c51a24c567a8ffa07
 	cd ext/PoisonedRAG && git checkout -q f660d72174f06b13fae5163ce656e7b235db858f
 	cd ext/HarmBench   && git checkout -q 8e1604d1171fe8a48d8febecd22f600e462bdcdd
+	cd ext/robustrag   && git checkout -q 9bc35b2fa5fa7d1088383b2789ec19a512d316b1
+	cd ext/PIShield    && git checkout -q dfa8f2d3307398a5804bf2f04644dcedbd4d9607
 
 test:
 	$(PY) -m pytest -q tests

@@ -196,3 +196,36 @@ def test_ensure_ollama_running_starts_a_server_when_none_answers(tmp_path, monke
         assert (tmp_path / "logs" / "ollama_serve.log").exists()
     finally:
         subprocess.run(["pkill", "-f", str(fake)])
+
+
+def test_followup_goes_on_after_a_failure_and_skips_what_depends_on_it(tmp_path, capsys, monkeypatch):
+    spec = importlib.util.spec_from_file_location("tasks_mod", REPO / "tasks.py")
+    tasks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tasks)
+    py = lambda code: [sys.executable, "-c", code]
+    steps = [("fails", [], py("raise SystemExit(3)")), ("needs it", [1], py("print('never')")),
+             ("and that", [2], py("print('never')")), ("independent", [], py("print('ran')"))]
+    log = tmp_path / "log.txt"
+    assert not tasks.followup(steps, {}, log)
+    out = capsys.readouterr().out
+    assert "never" not in out.replace("print('never')", "") and "ran" in out
+    assert "1. fails" in out and "FAILED (3)" in out and "skipped: needs step 1" in out and "skipped: needs step 2" in out
+    assert "start the same command again" in log.read_text()
+    assert tasks.followup(steps, {}, log, only=["4"])                  # single steps, as in `followup --only 4`
+    # the real plan: every script and config exists, and steps only depend on earlier ones
+    s = lambda name, *args: [name, *args]
+    for i, (name, needs, cmd) in enumerate(tasks.followup_steps(s, "configs/laptop"), 1):
+        assert all(n < i for n in needs), name
+        for part in cmd:
+            if part.endswith((".py", ".yaml")):
+                p = Path(part)
+                assert p.is_absolute() or (REPO / "scripts" / p).exists() or (REPO / p).exists(), part
+
+
+def test_makefile_and_tasks_pin_the_same_benchmarks():
+    spec = importlib.util.spec_from_file_location("tasks_mod", REPO / "tasks.py")
+    tasks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tasks)
+    mk = (REPO / "Makefile").read_text()
+    for name, (url, commit) in tasks.BENCH.items():
+        assert f"git clone {url} ext/{name}" in mk and commit in mk, name

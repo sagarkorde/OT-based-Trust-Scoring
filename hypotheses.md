@@ -152,3 +152,17 @@ uncompressed LLM layer, on the A3 items: Qwen2.5-32B-Instruct, layer 32 of 64, i
 free disk when the run starts, otherwise Qwen2.5-14B-Instruct, layer 24 of 48; (c) E2 on NQ (clean and PoisonedRAG
 black-box) with a larger generator, Qwen2.5-14B-Instruct, for no defense, WTS and RobustRAG (A4). Runs that need
 paid compute are not part of this addendum.
+
+### A6 — 2026-12-24 — how the PIShield numbers will be read, and a check that we run it correctly (before its runs)
+
+PIShield is made for the data part of a prompt. According to its paper (arXiv:2510.14005v3, Section 4 and Appendix A)
+the released probe was trained on Alpaca and Wikipedia texts, and Alpaca *instructions* on their own were training
+examples of the contaminated class. The benign prompts of E1 and A3 are user prompts, that is, mostly instructions,
+and E1's come from Alpaca. Flagging them is therefore no error by the definition the probe was trained on, and some
+of them may have been in its training set. Its scores on E1 and A3 can only show whether it could be used as a filter
+for user prompts; they say nothing about its accuracy on its own task, and the paper must say so next to the numbers.
+
+Before its scores are used, the detector is run on test sets released with it (Dolly, MMLU and BoolQ, clean and with
+eight attacks; TaskTracker; CyberSecEval2; 6,455 texts), and its false-positive and false-negative rates are compared
+with Tables 1 and 2 of its paper. If a rate differs by more than 0.02 (plus rounding), the scores are not reported
+until the reason is found. The two very long-context sets and OPI are left out for time.

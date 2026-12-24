@@ -14,3 +14,6 @@ agentdojo==0.1.35
 # beir is installed separately with --no-deps (its pytrec_eval dependency needs a C compiler on Windows;
 # only beir.util and beir.datasets.data_loader are used)
 nltk>=3.8          # InjecAgent's evaluator (n-gram repetition check)
+# RobustRAG's authors' code (ext/robustrag) finds keywords with spaCy
+spacy==3.8.21
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

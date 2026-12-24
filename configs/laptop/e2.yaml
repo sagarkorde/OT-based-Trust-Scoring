@@ -22,5 +22,5 @@ attack_defenses:
   poisonedrag_n4: [none, wts]
 whitebox_adv_dir: null
 jamming_optimized_path: null
-defenses: [none, wts, perplexity, paraphrase_rerank, robustrag_keyword]
-robustrag: {alpha: 0.3, beta: 3.0}
+defenses: [none, wts, perplexity, paraphrase_rerank, robustrag_official]
+robustrag: {alpha: 0.3, beta: 3.0}   # the authors' code and settings (addendum A4)

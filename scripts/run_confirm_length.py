@@ -11,12 +11,17 @@ count, word count and every measure. Prompts themselves are never written. scrip
 into the verdicts.
 
 Resumable: encodings are cached per prompt, and a finished (encoder, source, seed) is skipped on the next start.
+
+Settings used by the scale checks (addendum A5, configs/laptop/scale_*.yaml): `out` names another results folder; an
+encoder with `min_free_disk_gb` runs only if the disk has that much free space at its first start, else its `fallback`.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import multiprocessing as mp
 import os
+import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -26,17 +31,36 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 REPO = Path(__file__).resolve().parents[1]
-OUT = REPO / "results/confirm"
 CONFIRM_VERSION = 1   # bump when the scoring code changes: finished markers of older versions are then ignored
 
 
-def score_path(encoder: str, source: str, seed: int, out: Path = OUT) -> Path:
+def score_path(encoder: str, source: str, seed: int, out: Path) -> Path:
     return out / "scores" / f"{encoder}__{source}__seed{seed}.csv.gz"
 
 
 def cache_name(ec: dict, source: str) -> str:
     """Hidden states of an LLM layer are stored after a PCA fitted on each source, so each source has its own cache."""
     return f"{ec['name']}__pca-{source}" if ec["kind"] == "llm_layer" else ec["name"]
+
+
+def choose_by_disk(ec: dict, out: Path) -> dict:
+    """The encoder itself or, on a disk that is too full for its download, its fallback. Decided once and written
+    down, so that a restart (with the disk by then filled by the download) does not change the model."""
+    if "min_free_disk_gb" not in ec:
+        return ec
+    ec = dict(ec)
+    need, fallback = ec.pop("min_free_disk_gb"), ec.pop("fallback")
+    record = out / "model_choice.json"
+    if record.exists():
+        choice = json.loads(record.read_text(encoding="utf-8"))
+    else:
+        free = shutil.disk_usage(Path.home()).free / 1e9        # the Hugging Face cache is in the home folder
+        choice = dict(free_disk_gb=round(free, 1), needed_gb=need, encoder=(ec if free >= need else fallback)["name"])
+        out.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps(choice, indent=1), encoding="utf-8")
+    print(f"[confirm] {choice['free_disk_gb']} GB were free, {need} GB needed for {ec['name']}: running {choice['encoder']}",
+          flush=True)
+    return ec if choice["encoder"] == ec["name"] else fallback
 
 
 def make_encoder(ec: dict):
@@ -104,11 +128,12 @@ def score_one(job: dict) -> str:
     return f"{ec['name']} {src} seed {seed}"
 
 
-def run(cfg: dict, only=None, device=None, model_paths=None, workers=None, out: Path = OUT):
+def run(cfg: dict, only=None, device=None, model_paths=None, workers=None, out: Path | None = None):
     from wts import data_confirm as DC
     from wts.resume import Progress, tag_of
     from wts.runlog import run_record
-    encoders = [dict(ec) for ec in cfg["encoders"] if not only or ec["name"] in only]
+    out = out or REPO / cfg.get("out", "results/confirm")
+    encoders = [choose_by_disk(dict(ec), out) for ec in cfg["encoders"] if not only or ec["name"] in only]
     for ec in encoders:
         if device:
             ec["device"] = device
@@ -135,7 +160,7 @@ def run(cfg: dict, only=None, device=None, model_paths=None, workers=None, out: 
         if not todo:
             print(f"[confirm] {ec['name']}: finished earlier, skipping", flush=True)
             continue
-        with run_record("confirm", dict(cfg, encoder=ec, data_sha256=hashes), -1, out.parent) as rec:
+        with run_record(out.name, dict(cfg, encoder=ec, data_sha256=hashes), -1, out.parent) as rec:
             encode_everything(ec, cfg, sources, attacks)
             P = Progress(f"confirm {ec['name']}: sources x seeds", len(jobs), resumed=len(jobs) - len(todo), every_s=0)
             # one BLAS thread per process: the processes already use the cores

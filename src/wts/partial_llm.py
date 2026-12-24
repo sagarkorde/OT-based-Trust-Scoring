@@ -102,6 +102,7 @@ class FirstBlocks:
         self.tok.padding_side = "right"   # positions count from the first token, so padding must come after the text
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
+        self.quant = quant
         path = partial_checkpoint(model, n_blocks, revision)
         if self.device == "cuda":
             free, total = torch.cuda.mem_get_info()
@@ -134,8 +135,20 @@ class FirstBlocks:
             if i < self.resident:
                 block.to(self.device)
             else:
-                block.register_forward_pre_hook(self._copy_in)
-                block.register_forward_hook(self._copy_out)
+                self._stream(block)
+
+    def _stream(self, block):
+        block.register_forward_pre_hook(self._copy_in)
+        block.register_forward_hook(self._copy_out)
+
+    def _evict(self, n: int = 2) -> bool:
+        """Move n more blocks to RAM for good, to make room for a very long text. False if there is none to move."""
+        if self.quant == "4bit" or not self.resident:
+            return False
+        for block in self.model.layers[max(0, self.resident - n):self.resident]:
+            self._stream(block.to("cpu"))
+        self.resident = max(0, self.resident - n)
+        return True
 
     def _copy_in(self, block, _args):
         for t in (*block.parameters(), *block.buffers()):
@@ -161,8 +174,13 @@ class FirstBlocks:
                 h = self.model(inputs_embeds=emb, attention_mask=mask.to(self.device), use_cache=False).last_hidden_state
                 return [h[j][mask[j].bool().to(h.device)].float().cpu().numpy() for j in range(len(texts))]
         except torch.cuda.OutOfMemoryError:
-            if len(texts) == 1:
-                raise RuntimeError(f"out of GPU memory on one text of {ids.shape[1]} tokens") from None
+            pass
+        emb = h = None   # noqa: F841  (free what this attempt still holds)
+        if len(texts) == 1:
+            if not self._evict():
+                raise RuntimeError(f"out of GPU memory on one text of {ids.shape[1]} tokens")
+            torch.cuda.empty_cache()
+            return self._run(texts)
         torch.cuda.empty_cache()
         k = len(texts) // 2
         return self._run(texts[:k]) + self._run(texts[k:])

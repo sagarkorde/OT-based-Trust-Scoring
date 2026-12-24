@@ -17,7 +17,8 @@ REPO = Path(__file__).resolve().parents[2]
 def git_commit() -> str:
     try:
         sha = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
-        dirty = subprocess.call(["git", "-C", str(REPO), "diff", "--quiet"]) != 0
+        # outputs of earlier runs do not change what the code does, so only changes outside results/ count
+        dirty = subprocess.call(["git", "-C", str(REPO), "diff", "--quiet", "HEAD", "--", ".", ":(exclude)results"]) != 0
         return sha + ("-dirty" if dirty else "")
     except Exception:
         return "unknown"

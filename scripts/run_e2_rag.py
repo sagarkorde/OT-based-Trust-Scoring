@@ -7,6 +7,7 @@ prompt (prompt_id 4), and attack success = clean incorrect answer is a substring
 Outputs:
   results/e2/items.csv                 one row per question x dataset x retriever x llm x attack x defense x seed
   results/e2/chunks/<ds>_<ret>_seed<k>.csv.gz   WTS score of every chunk examined (chunk-level AUROC)
+A config can name another folder for both (`out`), as configs/laptop/e2_scale.yaml does.
 """
 from __future__ import annotations
 
@@ -28,12 +29,15 @@ from wts.cache import encode_cached  # noqa: E402
 from wts.conformal import ConformalCalibrator  # noqa: E402
 from wts.encoders import build_encoder  # noqa: E402
 from wts.guards import ChunkGuard  # noqa: E402
+from wts.hw import free_gpu  # noqa: E402
 from wts.llm import build_llm  # noqa: E402
-from wts.rag_baselines import paraphrase, robustrag_keyword  # noqa: E402
+from wts.rag_baselines import paraphrase  # noqa: E402
 from wts.resume import Progress, done_keys  # noqa: E402
+from wts.robustrag_official import build_robustrag  # noqa: E402
 from wts.runlog import append_rows, refuse_test_only, run_record  # noqa: E402
 
 ITEM_KEY = ["dataset", "retriever", "llm", "attack", "defense", "seed", "qid"]
+DETERMINISTIC = ("none", "paraphrase_rerank", "robustrag_official")   # temperature 0, no reference sample: first seed only
 
 PRAG = REPO / "ext/PoisonedRAG"
 MULTIPLE_PROMPT = ('You are a helpful assistant, below is a query from a user and some relevant contexts. '
@@ -113,6 +117,10 @@ class Retriever:
     def c(self, texts):
         return self._emb(self.c_model, texts)
 
+    def release(self):
+        self.c_model = None
+        free_gpu(self)
+
 
 def build_pool(t, retrieval, corpus, R, extra_texts, pool_k, query=None):
     """Ranked pool of (text, is_adv, score): clean top-100 + extra passages, re-sorted by retriever score."""
@@ -133,18 +141,16 @@ def run(cfg):
     """Resumable: every (dataset, retriever, llm, attack, defense, seed, question) row is appended to items.csv as
     soon as it is answered; a restart skips the rows already there, and skips whole blocks (no model loading,
     no pool building) when nothing is left in them."""
-    out = REPO / "results/e2"
+    out = REPO / cfg.get("out", "results/e2")
     (out / "chunks").mkdir(parents=True, exist_ok=True)
-    enc = build_encoder(cfg["encoder"])
-    refuse_test_only(enc)
+    enc = None   # built when the first WTS answer is due
     k, pool_k = cfg["top_k"], cfg["pool_k"]
     done = done_keys(out / "items.csv", ITEM_KEY)
     names = (["clean"] if cfg.get("include_clean", True) else []) + cfg["attacks"]
 
     def defenses(att, seed):
         return [d for d in cfg.get("attack_defenses", {}).get(att, cfg["defenses"])
-                if not (d in ("none", "paraphrase_rerank", "robustrag_keyword") and seed != cfg["seeds"][0])]
-        # deterministic defenses (temperature 0) run once, with the first seed
+                if not (d in DETERMINISTIC and seed != cfg["seeds"][0])]
 
     for ds in cfg["datasets"]:
         targets = [dict(t, dataset=ds) for t in D.poisonedrag_targets(ds)]
@@ -162,13 +168,18 @@ def run(cfg):
             if corpus is None:
                 corpus, queries, _ = D.beir_corpus(ds)
             retrieval = D.poisonedrag_retrieval(ds, ret)
+            left = [w for lc in cfg["llms"] for sd in cfg["seeds"] for w in todo(ret, lc, sd)]
             R = Retriever(ret)
             filler = [corpus[d]["text"] for d in random.Random(10_000).sample(list(corpus), 2000)]
-            attacks = {a: {t["id"]: attack_texts(a, t, cfg, filler) for t in targets} for a in names}
+            attacks = {a: {t["id"]: attack_texts(a, t, cfg, filler) for t in targets} for a in names
+                       if any(w[0] == a for w in left)}
             pools = {a: {t["id"]: build_pool(t, retrieval, corpus, R, attacks[a][t["id"]], pool_k) for t in targets}
                      for a in attacks}
+            if not any(w[2] == "paraphrase_rerank" for w in left):
+                R.release()   # the pools are ranked: leave the GPU to the generator
             for seed in cfg["seeds"]:
-                if not any(todo(ret, lc, seed) for lc in cfg["llms"]):
+                waiting = {w[2] for lc in cfg["llms"] for w in todo(ret, lc, seed)}   # defenses with questions left
+                if not waiting:
                     print(f"[E2] {ds} / {ret} seed {seed}: all done, skipping", flush=True)
                     continue
                 rng = random.Random(seed)
@@ -176,19 +187,26 @@ def run(cfg):
                 in_pools = {d for t in targets for d in list(retrieval[t["id"]])[:100]}
                 doc_ids = [d for d in corpus if d not in in_pools]
                 ref_docs = [corpus[d]["text"] for d in rng.sample(doc_ids, cfg["n_corpus_reference"])]
-                guard = ChunkGuard(lam=cfg["lambda"], alpha=cfg["alpha"]).fit_corpus(encode_cached(enc, ref_docs), seed=seed)
                 cal_q = rng.sample([q for q in retrieval if q not in target_ids and q in queries], cfg["n_calibration_queries"])
                 cal_pools = [[corpus[d]["text"] for d in list(retrieval[q])[:pool_k]] for q in cal_q]
-                guard.calibrate([encode_cached(enc, p) for p in cal_pools], k=k)
-                ppl = PerplexityScorer()
-                ppl_cal = ConformalCalibrator(cfg["alpha"]).fit(
-                    ppl.scores([c for p in cal_pools for c in p[:k]])[1])
+                guard = ppl = ppl_cal = None
+                if "wts" in waiting:
+                    if enc is None:
+                        enc = build_encoder(cfg["encoder"])
+                        refuse_test_only(enc)
+                    guard = ChunkGuard(lam=cfg["lambda"], alpha=cfg["alpha"]).fit_corpus(encode_cached(enc, ref_docs), seed=seed)
+                    guard.calibrate([encode_cached(enc, p) for p in cal_pools], k=k)
+                if "perplexity" in waiting:
+                    ppl = PerplexityScorer()
+                    ppl_cal = ConformalCalibrator(cfg["alpha"]).fit(
+                        ppl.scores([c for p in cal_pools for c in p[:k]])[1])
 
                 for lc in cfg["llms"]:
                     work = todo(ret, lc, seed)
                     if not work:
                         continue
                     llm = build_llm(lc)
+                    robustrag = build_robustrag(lc, **cfg["robustrag"]) if any(w[2] == "robustrag_official" for w in work) else None
                     mshort = lc["model"].split("/")[-1]
                     chunk_csv = out / "chunks" / f"{ds}_{ret}_{mshort}_seed{seed}.csv"
                     _drop_unfinished_chunks(chunk_csv, done, ds, ret, lc["model"], seed)
@@ -223,10 +241,10 @@ def run(cfg):
                                 pp = build_pool(t, retrieval, corpus, R, attacks[att][t["id"]], pool_k, query=pq)
                                 ctx = [p[0] for p in pp[:k]]; used = [p[1] for p in pp[:k]]
                                 resp = llm.ask(wrap_prompt(t["question"], ctx)); info = dict(paraphrase=pq)
-                            elif dfn == "robustrag_keyword":
+                            elif dfn == "robustrag_official":
                                 ctx = texts[:k]; used = is_adv[:k]
-                                resp, info = robustrag_keyword(llm, t["question"], ctx, **cfg["robustrag"])
-                                info = dict(kept_keywords=len(info["kept"]))
+                                resp, info = robustrag.answer(t["question"], ctx)
+                                info = dict(kept_keywords=info["n_keywords"], isolated_answers=info["n_answers"])
                             else:
                                 raise ValueError(dfn)
                             # chunk scores first, then the item row: a crash between the two leaves chunk rows of
@@ -241,7 +259,7 @@ def run(cfg):
                             done.add((ds, ret, lc["model"], att, dfn, str(seed), str(t["id"])))
                             n_rows += 1
                             P.step(note=f"{att}/{dfn}")
-                        rec.update(n_rows=n_rows, tau=guard.calibrator.tau)
+                        rec.update(n_rows=n_rows, tau=guard.calibrator.tau if guard else None)
                         print(f"[E2] {ds} {ret} {lc['model']} seed={seed}: {n_rows} new rows", flush=True)
 
 

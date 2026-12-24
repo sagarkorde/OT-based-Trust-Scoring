@@ -3,6 +3,10 @@
   python tasks.py <task> [--profile default|laptop]
 
 Tasks: benchmarks, test, smoke, latency, gate-check, gates, e1, e2, e3, e4, tables, figures, refs, all
+       followup   everything planned after the first draft (hypotheses.md, addenda A3 to A6; laptop profile): exact
+                  versions, the length confirmation, the corrected baselines and the scale checks. Runs the steps one
+                  after the other, goes on with the independent ones if one fails, and can be stopped (Ctrl+C) and
+                  started again at any time: finished work is kept. `--only 4 7` runs single steps.
 Profiles:
   default  bf16 models, vLLM endpoints (configs/*.yaml)
   laptop   8 GB GPU (RTX 4060 class): 4-bit NF4 models, Ollama endpoints, HarmBench judge on CPU,
@@ -26,6 +30,8 @@ BENCH = {
     "InjecAgent": ("https://github.com/uiuc-kang-lab/InjecAgent", "f19c9f2c79a41046eb13c03c51a24c567a8ffa07"),
     "PoisonedRAG": ("https://github.com/sleeepeer/PoisonedRAG", "f660d72174f06b13fae5163ce656e7b235db858f"),
     "HarmBench": ("https://github.com/centerforaisafety/HarmBench", "8e1604d1171fe8a48d8febecd22f600e462bdcdd"),
+    "robustrag": ("https://github.com/inspire-group/robustrag", "9bc35b2fa5fa7d1088383b2789ec19a512d316b1"),
+    "PIShield": ("https://github.com/weizou52/PIShield", "dfa8f2d3307398a5804bf2f04644dcedbd4d9607"),
 }
 PROFILES = {
     "default": dict(env={}, cfg="configs"),
@@ -64,11 +70,64 @@ def benchmarks():
         print(f"{name}: {commit[:10]}")
 
 
+def keep_awake():
+    """Windows only: no sleep while this process runs (the screen may still turn off)."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+
+
+def followup_steps(s, C: str) -> list[tuple]:
+    """(name, steps it needs, command). What the paper needs comes first, the longest run last."""
+    length = lambda cfg: s("run_confirm_length.py", "--config", f"{C}/{cfg}.yaml")
+    return [
+        ("code of the compared methods", [], [PY, __file__, "benchmarks"]),
+        ("exact versions", [], s("record_versions.py")),
+        ("loader check", [], s("check_partial_llm.py")),
+        ("length test, Llama layer 16", [3], length("confirm")),
+        ("published detectors", [1, 3], s("run_confirm_baselines.py", "--e1-config", f"{C}/e1.yaml")),
+        ("RobustRAG, authors' code", [1], s("run_e2_rag.py", "--config", f"{C}/e2.yaml")),
+        ("scale c, 14B generator", [1], s("run_e2_rag.py", "--config", f"{C}/e2_scale.yaml")),
+        ("scale a, uncompressed weights", [3], length("scale_a")),
+        ("scale b, larger model", [3], length("scale_b")),
+    ]
+
+
+def followup(steps, env, log, only=None):
+    keep_awake()
+    status, minutes = {}, {}
+    for i, (name, needs, cmd) in enumerate(steps, 1):
+        if only and str(i) not in only:
+            status[i] = "not asked for"
+            continue
+        broken = [n for n in needs if status.get(n, "").startswith(("FAILED", "skipped"))]
+        if broken:
+            status[i] = f"skipped: needs step {broken[0]}"
+            continue
+        print(f"\n[followup] step {i}/{len(steps)}: {name}", flush=True)
+        t0 = time.time()
+        try:
+            run(cmd, env, log)
+            status[i] = "done"
+        except SystemExit as e:      # Ctrl+C is not caught: it stops everything
+            status[i] = str(e).split(":")[0]
+        minutes[i] = (time.time() - t0) / 60
+    lines = ["", "[followup] summary"] + [f"  {i}. {name:32s} {status[i]}" + (f" ({minutes[i]:.0f} min)" if i in minutes else "")
+                                          for i, (name, *_) in enumerate(steps, 1)]
+    if any(v.startswith(("FAILED", "skipped")) for v in status.values()):
+        lines.append("Something is left: start the same command again. Finished work is kept.")
+    print("\n".join(lines), flush=True)
+    with log.open("a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return all(v in ("done", "not asked for") for v in status.values())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("task")
     ap.add_argument("--profile", default="default", choices=list(PROFILES))
-    ap.add_argument("--only", nargs="+", default=None, help="gates task: which gates to run, e.g. --only G1 G4")
+    ap.add_argument("--only", nargs="+", default=None,
+                    help="gates: which gates to run, e.g. --only G1 G4; followup: step numbers, e.g. --only 6")
     a = ap.parse_args()
     prof = PROFILES[a.profile]
     env, C = prof["env"], prof["cfg"]
@@ -114,6 +173,11 @@ def main():
         run(s("make_figures.py", "--results", "results", "--out", "paper/figures"), env, log)
     elif t == "refs":
         run(s("verify_refs.py", "paper/refs.bib"), env, log)
+    elif t == "followup":
+        if a.profile != "laptop":
+            raise SystemExit("followup has settings for the laptop profile only: add --profile laptop")
+        if not followup(followup_steps(s, C), env, log, a.only):
+            raise SystemExit(1)
     elif t == "all":
         steps = ("e1", "e2", "e3", "e4", "latency", "tables", "figures", "refs")
         for i, x in enumerate(steps, 1):   # every step resumes where it stopped, so `all` can simply be re-run

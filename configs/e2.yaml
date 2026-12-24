@@ -25,5 +25,5 @@ whitebox_adv_dir: null
 # jamming optimized blockers (Shafran et al.): generate with the authors' code and point to a JSON {query_id: [text]}
 jamming_optimized_path: null
 
-defenses: [none, wts, perplexity, paraphrase_rerank, robustrag_keyword]
-robustrag: {alpha: 0.3, beta: 3.0}
+defenses: [none, wts, perplexity, paraphrase_rerank, robustrag_official]
+robustrag: {alpha: 0.3, beta: 3.0}   # the authors' code and settings (addendum A4)

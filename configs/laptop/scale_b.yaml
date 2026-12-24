@@ -1,0 +1,20 @@
+# Scale check (b), addendum A5 (exploratory): the middle layer of a larger uncompressed LLM. Blocks that do not fit on
+# the GPU stay in RAM (about 33 GB for the first half of the 32B model) and are copied in one at a time.
+out: results/scale_encoders
+sources: [D, R]
+shift: {D: R}
+seeds: [0, 1, 2, 3, 4]
+split: {ref: 500, cal: 1000, test: 2000}
+measures: [w2_gauss, w2_location, w2_shape, w2_sliced, cosine, euclidean, mahalanobis, mmd_rbf,
+           w2_gauss_adj, w2_sliced_adj, cosine_adj, euclidean_adj, mahalanobis_adj, mmd_rbf_adj]
+workers: 8
+encoders:
+  - name: Qwen2.5-32B-Instruct-L32-bf16
+    kind: llm_layer
+    model: Qwen/Qwen2.5-32B-Instruct
+    layer: 32
+    quant: bf16
+    pca_dim: 768
+    min_free_disk_gb: 60
+    fallback: {name: Qwen2.5-14B-Instruct-L24-bf16, kind: llm_layer, model: Qwen/Qwen2.5-14B-Instruct, layer: 24,
+               quant: bf16, pca_dim: 768}

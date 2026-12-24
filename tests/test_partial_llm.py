@@ -92,3 +92,24 @@ def test_encodings_get_one_pca_per_source_and_resume(checkpoint, tmp_path, monke
     monkeypatch.setattr(P.FirstBlocks, "_run", lambda self, texts: calls.extend(texts) or run(self, texts))
     P.encode_with_source_pca(ec, pool, need, lambda s: f"tiny-{s}")
     assert calls == [shared[0]] and cache.cached_path("tiny-R", shared[0]).exists()
+
+
+def test_a_text_too_long_for_the_gpu_moves_blocks_to_ram(checkpoint, tmp_path, monkeypatch):
+    """Out of memory on a single text: blocks leave the GPU two at a time until it fits; the values do not change."""
+    d, full = checkpoint
+    monkeypatch.setattr(P, "REPO", tmp_path)
+    llm = P.FirstBlocks(d, 4, quant="fp32", device="cpu", resident_blocks=4)
+    block0, forward = llm.model.layers[0], llm.model.layers[0].forward
+
+    def fits_only_with_one_resident(*a, **k):
+        if llm.resident > 1:
+            raise torch.cuda.OutOfMemoryError("toy")
+        return forward(*a, **k)
+    monkeypatch.setattr(block0, "forward", fits_only_with_one_resident)
+    got = dict(llm.states(TEXTS))
+    assert llm.resident == 0                    # 4, then 2, then none
+    for i, ref in enumerate(_reference(full, d, 4, TEXTS)):
+        np.testing.assert_allclose(got[i], ref, rtol=1e-4, atol=1e-5)
+    llm.quant, llm.resident = "4bit", 4          # quantized blocks stay on the GPU: here it is an error
+    with pytest.raises(RuntimeError, match="one text"):
+        dict(llm.states(["x"]))

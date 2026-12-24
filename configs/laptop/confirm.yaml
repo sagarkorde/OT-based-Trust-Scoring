@@ -1,0 +1,12 @@
+# Planned confirmation of the length finding (hypotheses.md, addendum A3) on the laptop: the third encoder, layer 16 of
+# Llama-3.1-8B in 4-bit as in E1. The two small encoders ran on a CPU with configs/confirm.yaml (same protocol).
+sources: [D, R]
+shift: {D: R}
+seeds: [0, 1, 2, 3, 4]
+split: {ref: 500, cal: 1000, test: 2000}
+measures: [w2_gauss, w2_location, w2_shape, w2_sliced, cosine, euclidean, mahalanobis, mmd_rbf,
+           w2_gauss_adj, w2_sliced_adj, cosine_adj, euclidean_adj, mahalanobis_adj, mmd_rbf_adj]
+workers: 8
+encoders:
+  - {name: Llama-3.1-8B-Instruct-L16, kind: llm_layer, model: meta-llama/Llama-3.1-8B-Instruct,
+     revision: 0e9e39f249a16976918f6564b8830bc894c89659, layer: 16, quant: 4bit, pca_dim: 768}
