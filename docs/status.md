@@ -232,6 +232,9 @@ script in the development sandbox (output /tmp/lat.csv), committed by mistake; t
   code `src/wts/data_confirm.py`, `scripts/run_confirm_length.py`, `scripts/analyze_confirm.py`; results in
   `results/confirm/`. The two small encoders ran on a CPU machine that reproduces the stored E1 scores (largest relative
   difference 6e-6); the third encoder needs the laptop's GPU.
+  Result with two of three encoders: H7 and H9 supported (the third encoder cannot change that); H8 holds for BGE and
+  narrowly fails for MiniLM, so the third encoder decides it. At equal length W2 stays below 0.50 on in-the-wild
+  jailbreaks but reaches 0.70 and 0.81 on PAIR jailbreaks against R: length does not explain the score for every attack.
 - RobustRAG and PIShield compared with the authors' code: see "Re-implementations" above. The wrong numbers had shown
   RobustRAG as strong against poisoning but costly on clean questions; neither statement may be used until the rerun.
 - Model and dataset revisions recovered from the Hugging Face cache (`environment.lock.md`).
