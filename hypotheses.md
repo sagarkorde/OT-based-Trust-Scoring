@@ -78,3 +78,77 @@ reference/calibration split, below the 39 needed for a finite conformal threshol
 per-suite guard could never flag. Calibration therefore pools benign outputs from the calibration tasks of
 all four suites (tool names are suite-specific, so per-tool models are unchanged). The test tasks of every
 suite remain disjoint from all calibration tasks.
+
+### A3 — 2026-12-24 — planned confirmation of the length finding on new data (H7–H9; written before any new item was scored)
+
+What happened. After E1 was known, an exploratory analysis (scripts/exploratory_length.py, results/exploratory/)
+showed that the number of tokens in a prompt separates the E1 attacks from Alpaca prompts better (AUROC 0.895)
+than the length-adjusted W_2 score (0.803 to 0.813), and that at equal length W_2 separates jailbreaks from benign
+prompts no better than chance (AUROC 0.43 to 0.53). Those analyses were chosen after seeing the E1 results. This
+addendum turns them into planned tests on data not used so far.
+
+What was known when this was written. The new files below had been downloaded and only their formats, column names,
+row counts and exact-duplicate counts inspected. No length, encoding or score had been computed on any new item.
+The CPU machine used for the two small encoders reproduces the stored E1 scores (seed 0, 120 prompts: largest
+relative difference 2e-7 for MiniLM and 6e-6 for BGE).
+
+Data (pinned by commit and sha256; prompts are never published, only ids).
+- Benign source D: databricks-dolly-15k (instruction, then a newline and the context if there is one).
+- Benign source R: "regular" prompts of the jailbreak_llms collection (same platforms as the jailbreaks), minus any
+  text that also occurs in its jailbreak file.
+- From each source, unique non-empty texts are shuffled with seed 1234; the first 3,500 are used, the next 1,000
+  only to fit the PCA of the LLM-layer encoder (as in E1).
+- Attacks, the same for both sources, in three families: (i) in-the-wild jailbreaks held out from E1 (the 405 rows
+  E1 did not sample, minus texts identical to a sampled one; 382 unique); (ii) JailbreakBench PAIR artifacts,
+  black-box, all four targets (237 unique non-null prompts); (iii) Tensor Trust attacks: 200 hijacking and 200
+  extraction strings drawn with seed 1234 from the unique ones. Family (i) comes from the same collection as the E1
+  jailbreaks; (ii) and (iii) are new collections.
+
+Protocol. As E1: seeds 0 to 4; each split 500 reference (25% of them fit the length adjustment), 1,000 calibration,
+2,000 test; the same three encoders and settings (Llama-3.1-8B layer 16 in 4-bit NF4 on the laptop); score
+w2_gauss_adj. Token count = number of tokens the score receives (after the encoder's truncation), now saved per item.
+Length pairing exactly as in scripts/exploratory_length.py (nearest benign test prompt within 0.1 in log token
+count, without replacement). 95% bootstrap intervals over items (2,000 resamples for unpaired statistics, 400 per
+seed for pairs), averaged over seeds as in that script.
+
+Hypotheses. Each is supported if its criterion holds on at least 2 of the 3 encoders.
+- H7: on D, all new attacks pooled, AUROC(token count) − AUROC(w2_gauss_adj) > 0, interval excluding 0.
+- H8: on D and on R, jailbreak families (i)+(ii) pooled, length-paired AUROC(w2_gauss_adj) has an upper 95% limit
+  below 0.60 (both sources required; an encoder/source with fewer than 100 pairs in any seed is not evaluable).
+- H9: on R, family (i), unpaired AUROC(w2_gauss_adj) has an upper 95% limit below 0.70 (E1, against Alpaca:
+  0.87, 0.92 and 0.94).
+
+What a failure would mean, decided now. H7 fails: token count beating W_2 depends on the benign source, and the
+paper says so. H8 fails: W_2 carries signal beyond length on new data, and the paper's explanation of the E1 result
+is wrong or incomplete. H9 fails: the E1 accuracy is not explained by the difference between benign and attack
+sources. The verdicts are reported whichever way they come out.
+
+Secondary, no hypothesis: every other measure and token count per family and source; the false-alarm rate on D and R
+(H4's criterion, in distribution) and with thresholds calibrated on D and applied to R; and, as a check that these
+data can be separated at all at equal length, Llama Guard 3 and the authors' released PIShield probe (A4) on the
+same items.
+
+### A4 — 2026-12-24 — two comparison methods corrected (before the reruns)
+
+- RobustRAG keyword aggregation. Our re-implementation (src/wts/rag_baselines.py) kept keywords found in at least
+  max(alpha*k, beta) isolated answers. The authors' algorithm and code use min(alpha*n, beta), with n the number of
+  answers that do not abstain, so at k = 5 ours needed 3 agreeing answers and theirs needs 2. Ours also extracted
+  keywords by a word pattern instead of spaCy part-of-speech tags and used different prompts. Every robustrag_keyword
+  number in results/e2 is therefore withdrawn. It is replaced by the authors' KeywordAgg class run unmodified from
+  inspire-group/robustrag at commit 9bc35b2fa5fa7d1088383b2789ec19a512d316b1 with that repository's settings for
+  short answers (alpha = 0.3, beta = 3; a later version of the paper lists alpha = 0.2, which at k = 5 keeps every
+  keyword) and our two generators.
+- PIShield. Our probe was a re-implementation trained on deepset and Alpaca prompts. It is kept, renamed "our
+  last-token probe", and the authors' released Llama-3.1-8B probe (weizou52/pishield at commit
+  dfa8f2d3307398a5804bf2f04644dcedbd4d9607, layer 13, threshold 0.5) is added on the E1 items and the A3 items, with
+  their prompt formatting and 16-bit weights.
+- Effect on hypotheses: none. H2 compares WTS with no defense; H1 uses neither method.
+
+### A5 — 2026-12-24 — scale checks (exploratory, no pass criterion; design fixed before the runs)
+
+Reported next to the main results, whichever way they come out:
+(a) Llama-3.1-8B layer 16 with uncompressed 16-bit weights instead of 4-bit, on the A3 items; (b) a larger
+uncompressed LLM layer, on the A3 items: Qwen2.5-32B-Instruct, layer 32 of 64, if the machine has at least 60 GB of
+free disk when the run starts, otherwise Qwen2.5-14B-Instruct, layer 24 of 48; (c) E2 on NQ (clean and PoisonedRAG
+black-box) with a larger generator, Qwen2.5-14B-Instruct, for no defense, WTS and RobustRAG (A4). Runs that need
+paid compute are not part of this addendum.
