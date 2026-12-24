@@ -44,6 +44,40 @@ def encode_cached(encoder, texts: list[str], cache_dir: str | Path | None = None
     return out
 
 
+def cached_path(encoder_name: str, text: str, cache_dir: str | Path | None = None) -> Path:
+    return Path(cache_dir or REPO / "data/cache") / encoder_name.replace("/", "_") / f"{_key(text)}.npy"
+
+
+def _readable(path: Path) -> bool:
+    try:
+        return np.load(path, mmap_mode="r").ndim == 2
+    except (ValueError, OSError, EOFError):   # missing, or cut off by a crash: encode it again
+        return False
+
+
+def ensure_encoded(encoder, texts: list[str], cache_dir: str | Path | None = None, batch_size: int = 32,
+                   block: int = 256) -> int:
+    """Encode every text that is not in the cache yet and return how many were encoded. Same cache as encode_cached,
+    but nothing is kept in memory, for sets too large to hold (read them back one at a time with load_unit). Texts
+    of similar length are batched together, which avoids padding short texts to the length of long ones."""
+    from .resume import Progress
+    todo = [t for t in dict.fromkeys(texts) if not _readable(cached_path(encoder.name, t, cache_dir))]
+    todo.sort(key=len)
+    if todo:
+        cached_path(encoder.name, todo[0], cache_dir).parent.mkdir(parents=True, exist_ok=True)
+        P = Progress(f"encode {encoder.name}", len(set(texts)), resumed=len(set(texts)) - len(todo), every_s=30)
+        for s in range(0, len(todo), block):
+            batch = todo[s:s + block]
+            for t, X in zip(batch, encoder.encode_many(batch, batch_size=batch_size)):
+                _save_atomic(cached_path(encoder.name, t, cache_dir), X.astype(np.float16))
+            P.step(len(batch))
+    return len(todo)
+
+
+def load_unit(encoder_name: str, text: str, cache_dir: str | Path | None = None) -> np.ndarray:
+    return np.load(cached_path(encoder_name, text, cache_dir)).astype(np.float64)
+
+
 def _save_atomic(path: Path, X: np.ndarray):
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "wb") as f:
